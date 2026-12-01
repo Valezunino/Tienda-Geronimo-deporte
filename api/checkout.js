@@ -36,6 +36,12 @@ module.exports = async function checkout(req,res) {
     return res.status(503).json({error:'No está disponible el dominio de prueba.'});
   const config=cfg();
   if(!/^application\/json(?:;|$)/i.test(String(req.headers?.['content-type']||'')))return res.status(415).json({error:'El pedido debe enviarse como JSON.'});
+  const buyer=req.body?.customer||{};
+  const buyerName=String(buyer.name||'').trim().slice(0,120),
+        buyerEmail=String(buyer.email||'').trim().toLowerCase().slice(0,160),
+        buyerPhone=String(buyer.phone||'').trim().slice(0,30);
+  if(buyerName.length<3||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)||buyerPhone.replace(/\D/g,'').length<8)
+    return res.status(400).json({error:'Completá tu nombre, correo electrónico y WhatsApp para continuar.'});
   const items=req.body?.items;
   if(!Array.isArray(items)||!items.length||items.length>20)
     return res.status(400).json({error:'Agregá de 1 a 20 artículos.'});
@@ -76,9 +82,12 @@ module.exports = async function checkout(req,res) {
       "items JSONB NOT NULL,gateway_payment_id TEXT,gateway_operation_id TEXT,payway_environment TEXT)");
     await run(sql,"ALTER TABLE online_payway_orders ADD COLUMN IF NOT EXISTS gateway_operation_id TEXT");
     await run(sql,"ALTER TABLE online_payway_orders ADD COLUMN IF NOT EXISTS payway_environment TEXT");
+    await run(sql,"ALTER TABLE online_payway_orders ADD COLUMN IF NOT EXISTS buyer_name TEXT");
+    await run(sql,"ALTER TABLE online_payway_orders ADD COLUMN IF NOT EXISTS buyer_email TEXT");
+    await run(sql,"ALTER TABLE online_payway_orders ADD COLUMN IF NOT EXISTS buyer_phone TEXT");
     const id=randomUUID();
-    await run(sql,"INSERT INTO online_payway_orders(id,status,total_cents,items,payway_environment) VALUES($1,'initiated',$2,$3::jsonb,$4)",
-      [id,cents,JSON.stringify(detail),config.mode]);
+    await run(sql,"INSERT INTO online_payway_orders(id,status,total_cents,items,payway_environment,buyer_name,buyer_email,buyer_phone) VALUES($1,'initiated',$2,$3::jsonb,$4,$5,$6,$7)",
+      [id,cents,JSON.stringify(detail),publicLive()?'live':config.mode,buyerName,buyerEmail,buyerPhone]);
     const base=live()?'https://tienda-geronimo-deporte.vercel.app':'https://'+host;
     const payload={
       origin_platform:'Web Geronimo Deportes',currency:'ARS',
