@@ -53,6 +53,11 @@ module.exports=async function handler(req,res){
  return res.status(200).json({httpStatus:result.status,
   error_type:sanitize(data.error_type),description:sanitize(data.description),
   validation_errors:sanitize(data.validation_errors),fields:Object.keys(data||{}).slice(0,12),
-  inputFields:Object.keys(body),templateInfo,variant});
+  inputFields:Object.keys(body),templateInfo,variant,
+  paymentLinkInfo:(()=>{
+    const u=String(data?.payment_link||'');if(!u)return null;
+    try{const parsed=new URL(u);return {protocol:parsed.protocol,hostname:parsed.hostname,pathPrefix:parsed.pathname.slice(0,35),hasQuery:!!parsed.search}}
+    catch{return {relative:true,length:u.length,prefix:u.slice(0,20)}}
+  })()});
  }catch(e){return res.status(502).json({error:'Sandbox diagnostic network failed',category:e?.name||'Error'})}
 };
