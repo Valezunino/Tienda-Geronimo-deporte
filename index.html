@@ -79,6 +79,78 @@
 .modal-info .add:disabled{opacity:.5}
 body.modal-open{overflow:hidden}
 @media(max-width:700px){.product-modal{grid-template-columns:1fr;grid-template-rows:minmax(38vh,52vh) auto;gap:12px;padding:12px 16px 28px}.modal-gallery{min-height:0}.modal-main-image{height:100%;min-height:0}.modal-info{width:100%;padding:5px 2px 18px}.modal-info h2{font-size:34px}.modal-close{right:14px;top:12px;background:#ffffffed}.modal-thumbnails{padding:8px}.modal-size-option{min-width:58px;min-height:54px}}
+
+    /* Carrito y checkout en dos pasos: primero productos, luego datos y pago. */
+    .modern-cart{z-index:21;width:min(480px,100vw);padding:0;box-shadow:-16px 0 40px #0002}
+    .modern-cart .drawer-head{padding:26px 24px 20px;flex-shrink:0}
+    .modern-cart .drawer-head h2{line-height:1.13}
+    .cart-eyebrow,.checkout-section-kicker{font-size:10px;font-weight:700;letter-spacing:.16em;color:#777}
+    .cart-heading-count{font:500 16px Arial,sans-serif;color:#858585}
+    .cart-step-hint{padding:0 24px 12px;margin:0;border-bottom:1px solid var(--line);font-size:12px;color:#6b6b6b}
+    .modern-cart .cart-items{flex:1;min-height:125px;padding:8px 24px 16px;overflow-y:auto;overscroll-behavior:contain}
+    .modern-cart .cart-row{grid-template-columns:88px minmax(0,1fr) auto;gap:14px;padding:18px 0;align-items:start}
+    .modern-cart .cart-row img{width:88px;height:104px;object-fit:cover;background:#efefec;border-radius:7px}
+    .modern-cart .cart-product-name{font-size:14px;font-weight:750;line-height:1.35}
+    .modern-cart .cart-product-detail{font-size:11px;color:#686868;line-height:1.6;display:block;margin-top:5px}
+    .modern-cart .cart-product-price{font-size:15px;font-weight:750;margin-top:7px;display:block}
+    .modern-cart .cart-qty{display:inline-flex;align-items:center;border:1px solid #d5d5d5;border-radius:7px;overflow:hidden;margin-top:11px;height:32px}
+    .modern-cart .cart-qty button{background:transparent;border:0;cursor:pointer;width:32px;height:31px;font-size:19px;color:#161616}
+    .modern-cart .cart-qty button:disabled{color:#aaa;cursor:not-allowed}
+    .modern-cart .cart-qty span{min-width:23px;text-align:center;font-size:13px;font-weight:700}
+    .modern-cart .cart-remove{background:none;border:none;cursor:pointer;font-size:20px;color:#5e5e5e;padding:0 4px}
+    .modern-cart .cart-unavailable{font-size:12px;color:#a23c32;line-height:1.5}
+    .modern-cart .cart-foot{flex-shrink:0;padding:18px 24px 23px;border-top:1px solid var(--line);background:var(--paper)}
+    .cart-summary-line{display:flex;align-items:baseline;justify-content:space-between;font-size:14px;font-weight:700}
+    .cart-summary-line strong{font:650 27px Oswald}
+    .cart-delivery-note{font-size:11px;color:#737373;margin:9px 0 14px;line-height:1.5}
+    .cart-continue{width:100%;display:flex;align-items:center;justify-content:space-between;cursor:pointer;border:0}
+    .cart-continue:disabled{opacity:.5;cursor:not-allowed}
+    .cart-whatsapp-link{display:block;text-align:center;color:var(--ink);font-size:12px;margin-top:15px;text-decoration:underline;text-underline-offset:4px}
+    .checkout-overlay{position:fixed;inset:0;background:#1119;z-index:25;display:none;align-items:stretch;justify-content:center;overflow-y:auto}
+    .checkout-overlay.open{display:flex}
+    body.checkout-open{overflow:hidden}
+    .checkout-sheet{background:#faf9f6;width:min(1180px,100%);min-height:100vh;padding:0 38px 55px}
+    .checkout-topbar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e5e5e0;height:84px}
+    .checkout-wordmark{display:grid;line-height:1}.checkout-wordmark strong{font:700 29px Oswald;letter-spacing:.03em}.checkout-wordmark small{font-size:10px;font-weight:700;letter-spacing:.21em;margin-top:3px}
+    .checkout-x{border:0;background:transparent;font-size:30px;cursor:pointer;padding:8px}
+    .checkout-path{display:flex;align-items:center;gap:11px;color:#777;font-size:12px;padding:24px 0 32px}
+    .checkout-path strong{color:#151515}.checkout-back{font-size:12px;color:#222;text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer;padding:0;margin-right:14px}
+    .checkout-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,365px);gap:52px;align-items:start}
+    .checkout-main{max-width:680px}.checkout-main h2{font:650 38px Oswald;text-transform:uppercase;margin:9px 0 8px}.checkout-lead{font-size:14px;color:#666;margin:0 0 22px}
+    .checkout-panel{background:white;border:1px solid #e4e4e0;border-radius:14px;padding:22px;margin:0 0 17px}
+    .checkout-panel-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}.checkout-panel-head h3{font-size:15px;margin:0;font-weight:800}
+    .checkout-section-num{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;background:#f1f1ef;font-size:12px;font-weight:800}
+    .checkout-customer-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+    .checkout-customer-grid label{display:grid;gap:7px;font-size:12px;font-weight:750}
+    .checkout-customer-grid label:first-child{grid-column:1/-1}
+    .checkout-customer-grid input{min-width:0;border:1px solid #d5d6d3;border-radius:9px;background:#fdfdfc;font:inherit;font-size:13px;padding:13px 12px;height:45px}
+    .checkout-customer-grid input:focus{outline:2px solid #a9c5fb;border-color:#276bd7}
+    .checkout-help{font-size:11px;color:#777;margin:14px 0 0}
+    .checkout-card-option{display:flex;align-items:center;gap:14px;background:#f2f7ff;border:1.5px solid #85b1f6;padding:17px;border-radius:11px}
+    .checkout-card-art{background:#dceaff;color:#165bac;border-radius:8px;display:grid;place-items:center;width:49px;height:41px;flex-shrink:0;font-size:29px}
+    .checkout-card-option>div{display:grid;gap:5px;flex:1;min-width:0}.checkout-card-option strong{font-size:14px}.checkout-card-option small{color:#56606b;font-size:12px;line-height:1.4}
+    .checkout-radio-dot{border:5px solid #176cdb;width:18px;height:18px;border-radius:50%;flex-shrink:0;background:white}
+    .checkout-card-tags{display:flex;gap:8px;margin-top:12px}.checkout-card-tags span{padding:3px 9px;border:1px solid #ddd;border-radius:6px;font-size:11px;color:#555}
+    .checkout-delivery-panel p{font-size:12px;color:#606060;line-height:1.6;margin:0}
+    .checkout-payment-submit{border:0;background:#155ec3;color:white;width:100%;min-height:54px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-weight:800}
+    .checkout-payment-submit:disabled{opacity:.6;cursor:wait}
+    .checkout-pay-status{background:#fff3ee;color:#963a2a;padding:13px 15px;border-radius:8px;font-size:12px;line-height:1.5;margin-bottom:16px}
+    .checkout-security{text-align:center;font-size:11px;color:#656565;line-height:1.5;margin:14px 0 0}
+    .checkout-review{background:#fff;border:1px solid #e5e5e1;border-radius:15px;padding:24px;position:sticky;top:20px}
+    .checkout-review h3{font-size:17px;display:flex;justify-content:space-between;align-items:center;margin:0 0 13px}
+    .checkout-review h3 span{font-size:12px;color:#888}
+    .checkout-review-items{max-height:340px;overflow-y:auto}
+    .checkout-review-item{display:grid;grid-template-columns:66px 1fr auto;gap:11px;align-items:center;padding:13px 0;border-bottom:1px solid #eee}
+    .checkout-review-item img{width:66px;height:72px;border-radius:7px;object-fit:cover;background:#f3f3f3}
+    .checkout-review-item strong{font-size:12px;line-height:1.4;display:block}
+    .checkout-review-item small{color:#777;font-size:11px;display:block;line-height:1.5;margin-top:3px}
+    .checkout-review-item .review-item-price{font-size:12px;font-weight:750;white-space:nowrap;align-self:start}
+    .checkout-review-total{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:17px 0 10px}.checkout-review-total strong{font-weight:800}
+    .checkout-review-shipping{color:#777;font-size:11px;line-height:1.5;margin:4px 0 13px}
+    .checkout-review-final{padding-top:17px;border-top:1px solid #ddd;font-size:15px}.checkout-review-final strong{font-size:21px}
+    .checkout-edit-cart{background:none;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;color:#222;font-size:12px;margin-top:17px;padding:0}
+    @media(max-width:800px){.checkout-sheet{padding:0 21px 36px}.checkout-columns{grid-template-columns:1fr;gap:20px}.checkout-review{position:static;order:-1}.checkout-review-items{max-height:160px}}
+    @media(max-width:540px){.modern-cart .drawer-head{padding:19px 16px 15px}.modern-cart .cart-items{padding:8px 16px}.modern-cart .cart-foot{padding:14px 16px 18px}.checkout-sheet{padding:0 16px 30px}.checkout-topbar{height:65px}.checkout-wordmark strong{font-size:25px}.checkout-path{padding:18px 0 22px}.checkout-back{margin-right:3px}.checkout-main h2{font-size:30px}.checkout-panel{padding:17px}.checkout-customer-grid{grid-template-columns:1fr}.checkout-customer-grid label:first-child{grid-column:1}.checkout-review{padding:17px}.checkout-review-item{grid-template-columns:58px 1fr auto;gap:8px}.checkout-review-item img{width:58px;height:66px}}
 </style></head>
 <body>
   <div class="announcement">Envíos a todo el país · Consultanos por WhatsApp</div>
@@ -118,27 +190,82 @@ body.modal-open{overflow:hidden}
     <section class="newsletter"><div class="wrap newsletter-inner"><div><h2>¿Buscás algo en particular?</h2><p>Escribinos y te ayudamos a encontrar tu próximo equipo.</p></div><a class="btn" id="contactWhatsapp" href="https://wa.me/5492475481901" target="_blank" rel="noopener">Hablá por WhatsApp ↗</a></div></section>
   </main>
   <footer class="footer"><div class="wrap"><div class="footer-grid"><div><a class="brand" href="#inicio">GERÓNIMO<small>DEPORTES</small></a><p>Lo que necesitás para moverte, entrenar y disfrutar el deporte.</p><a href="https://www.instagram.com/geronimodeportes/" target="_blank" rel="noopener">Instagram ↗</a><br><a href="https://wa.me/5492475481901" target="_blank" rel="noopener">WhatsApp +54 9 2475 48-1901</a></div><div><h4>Explorá</h4><div class="footer-links"><a href="#catalogo" data-nav-filter="Hombre">Hombre</a><a href="#catalogo" data-nav-filter="Mujer">Mujer</a><a href="#catalogo" data-nav-filter="Calzado">Calzado</a><a href="#catalogo" data-nav-filter="Accesorios">Accesorios</a></div></div><div><h4>Ayuda</h4><div class="footer-links"><a href="https://wa.me/5492475481901?text=Hola%2C%20quiero%20consultar%20por%20una%20compra." target="_blank" rel="noopener">Consultas y compras por WhatsApp</a><a href="https://wa.me/5492475481901?text=Hola%2C%20quiero%20consultar%20por%20env%C3%ADos%20y%20medios%20de%20pago." target="_blank" rel="noopener">Envíos y pagos</a><a href="https://wa.me/5492475481901?text=Hola%2C%20quiero%20consultar%20por%20un%20cambio." target="_blank" rel="noopener">Cambios</a></div></div><div><h4>Seguinos</h4><div class="footer-links"><a href="https://www.instagram.com/geronimodeportes/" target="_blank" rel="noopener">@geronimodeportes ↗</a></div></div></div><div class="copyright"><span>© 2026 Gerónimo Deportes</span><span>Ropa y equipo para moverte.</span></div></div></footer>
-  <div class="drawer-backdrop" id="backdrop"></div><aside class="drawer" id="drawer" aria-label="Carrito de compras" aria-modal="true" role="dialog"><div class="drawer-head"><h2>Tu carrito</h2><button class="close" id="closeCart" aria-label="Cerrar">×</button></div><div class="cart-items" id="cartItems"></div><div class="cart-foot">
-<div class="checkout-total"><span>Subtotal</span><strong id="cartSubtotal">$ 0</strong></div>
-<p class="cart-note">Verificamos precio y stock antes de cobrar. La entrega se coordina con el local.</p>
-<div class="payment-box" id="onlineCheckout" style="display:none">
-<strong class="payment-heading">Elegí cómo pagar</strong>
-<div class="payment-choice"><span aria-hidden="true" class="payment-symbol">▣</span><span><strong>Tarjeta de crédito o débito</strong><small>Pago seguro en Payway</small></span><b aria-hidden="true">✓</b></div>
-<div class="card-labels"><span>Crédito</span><span>Débito</span><span>Payway</span></div>
-<label class="buyer-label" for="buyerName">Nombre y apellido<input id="buyerName" autocomplete="name" maxlength="120" placeholder="Nombre completo"></label>
-<label class="buyer-label" for="buyerEmail">Correo electrónico<input id="buyerEmail" type="email" autocomplete="email" maxlength="160" placeholder="tu@email.com"></label>
-<label class="buyer-label" for="buyerPhone">WhatsApp de contacto<input id="buyerPhone" type="tel" autocomplete="tel" maxlength="30" placeholder="Ej. 2475 123456"></label>
-<button type="button" id="paywayCheckout" class="btn payway-submit">Ir a pagar con tarjeta ↗</button>
-<p id="paywayStatus" class="cart-note" role="status" aria-live="polite" style="display:none"></p>
-<p class="payment-note">Los datos de tu tarjeta se ingresan únicamente en Payway.</p>
-</div>
-<div class="checkout-other">O consultanos directamente</div>
-<a class="btn checkout-whatsapp" id="checkout" href="https://wa.me/5492475481901" target="_blank" rel="noopener">Consultar por WhatsApp ↗</a>
-</div></aside><div class="toast" id="toast" role="status"></div>
+
+  <div class="drawer-backdrop" id="backdrop"></div>
+  <aside class="drawer modern-cart" id="drawer" aria-label="Tu carrito de compras" aria-modal="true" role="dialog">
+    <div class="drawer-head">
+      <div><span class="cart-eyebrow">GERÓNIMO DEPORTES</span><h2>Tu carrito <span id="cartItemHeading" class="cart-heading-count">(0)</span></h2></div>
+      <button type="button" class="close" id="closeCart" aria-label="Cerrar carrito">×</button>
+    </div>
+    <p class="cart-step-hint">01 / 02 · Revisá tu selección antes de continuar</p>
+    <div class="cart-items" id="cartItems" aria-live="polite"></div>
+    <div class="cart-foot">
+      <div class="cart-summary-line"><span>Subtotal</span><strong id="cartSubtotal">$ 0</strong></div>
+      <p class="cart-delivery-note">La entrega o el retiro se coordina con el comercio. El costo de envío, si corresponde, no está incluido.</p>
+      <button type="button" class="btn cart-continue" id="continueCheckout">Continuar compra <span aria-hidden="true">→</span></button>
+      <a class="cart-whatsapp-link" id="checkout" href="https://wa.me/5492475481901" target="_blank" rel="noopener">Consultar los productos por WhatsApp ↗</a>
+    </div>
+  </aside>
+  <div class="checkout-overlay" id="checkoutOverlay" aria-hidden="true">
+    <div class="checkout-sheet" role="dialog" aria-modal="true" aria-labelledby="checkoutPageTitle">
+      <div class="checkout-topbar">
+        <div class="checkout-wordmark"><strong>GERÓNIMO</strong><small>DEPORTES</small></div>
+        <button type="button" class="checkout-x" id="closeCheckout" aria-label="Cerrar checkout">×</button>
+      </div>
+      <div class="checkout-path"><button type="button" id="backToCart" class="checkout-back">← Volver al carrito</button><span>Carrito</span><b>›</b><strong>Datos y pago</strong></div>
+      <div class="checkout-columns">
+        <section class="checkout-main">
+          <span class="checkout-section-kicker">PASO 02 DE 02</span>
+          <h2 id="checkoutPageTitle">Finalizá tu compra</h2>
+          <p class="checkout-lead">Revisá tus datos y elegí cómo querés pagar.</p>
+          <div class="checkout-panel">
+            <div class="checkout-panel-head"><span class="checkout-section-num">1</span><h3>Tus datos de contacto</h3></div>
+            <div class="checkout-customer-grid">
+              <label for="buyerName">Nombre y apellido<input id="buyerName" type="text" maxlength="120" autocomplete="name" placeholder="Nombre completo" required></label>
+              <label for="buyerEmail">Correo electrónico<input id="buyerEmail" type="email" maxlength="160" autocomplete="email" placeholder="nombre@ejemplo.com" required></label>
+              <label for="buyerPhone">WhatsApp de contacto<input id="buyerPhone" type="tel" maxlength="30" autocomplete="tel" placeholder="Ej. 2475 123456" required></label>
+            </div>
+            <p class="checkout-help">Usaremos estos datos para identificar y coordinar tu pedido.</p>
+          </div>
+          <div class="checkout-panel">
+            <div class="checkout-panel-head"><span class="checkout-section-num">2</span><h3>Medio de pago</h3></div>
+            <div class="checkout-card-option"><span class="checkout-card-art" aria-hidden="true">▰</span><div><strong>Tarjeta de crédito o débito</strong><small>Serás redirigido al sitio seguro de Payway para ingresar tu tarjeta</small></div><span class="checkout-radio-dot" aria-label="Seleccionado"></span></div>
+            <div class="checkout-card-tags"><span>Crédito</span><span>Débito</span><span>Payway</span></div>
+          </div>
+          <div class="checkout-panel checkout-delivery-panel">
+            <div class="checkout-panel-head"><span class="checkout-section-num">3</span><h3>Entrega</h3></div>
+            <p>Luego de la compra, el comercio se comunicará por WhatsApp para coordinar la entrega o el retiro. El envío no está incluido en este total.</p>
+          </div>
+          <p id="paywayStatus" role="status" aria-live="polite" class="checkout-pay-status" hidden></p>
+          <button type="button" id="paywayCheckout" class="btn checkout-payment-submit">Continuar a Payway <span aria-hidden="true">↗</span></button>
+          <p class="checkout-security">🔒 Los datos de tu tarjeta se ingresan únicamente en Payway. Nunca en Gerónimo Deportes.</p>
+        </section>
+        <aside class="checkout-review" aria-label="Resumen de tu pedido">
+          <h3>Resumen del pedido <span id="checkoutReviewCount">(0)</span></h3>
+          <div id="checkoutReviewItems" class="checkout-review-items"></div>
+          <div class="checkout-review-total"><span>Subtotal</span><strong id="checkoutReviewTotal">$ 0</strong></div>
+          <p class="checkout-review-shipping">Entrega o retiro: a coordinar con el comercio. Envío no incluido.</p>
+          <div class="checkout-review-total checkout-review-final"><span>Total de productos</span><strong id="checkoutReviewFinal">$ 0</strong></div>
+          <button type="button" id="editCheckoutCart" class="checkout-edit-cart">← Editar carrito</button>
+        </aside>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
   <div class="product-modal-backdrop" id="productModal" aria-hidden="true"><section class="product-modal" role="dialog" aria-modal="true" aria-labelledby="modalProductName"><button type="button" class="modal-close" id="closeProductModal" aria-label="Cerrar">×</button><div class="modal-gallery"><button type="button" class="modal-arrow modal-prev" id="modalGalleryPrev" aria-label="Foto anterior">‹</button><img id="modalProductImage" class="modal-main-image" alt=""><button type="button" class="modal-arrow modal-next" id="modalGalleryNext" aria-label="Foto siguiente">›</button><div class="modal-thumbnails" id="modalGalleryThumbs"></div></div><div class="modal-info"><p class="kicker" id="modalProductCategory"></p><h2 id="modalProductName"></h2><p id="modalProductDescription"></p><strong class="modal-price" id="modalProductPrice"></strong><div class="variant-choice" id="modalColorField"><span>Color</span><div class="modal-color-swatches" id="modalColor"></div><p class="selected-color" id="modalSelectedColor"></p></div><div class="variant-choice"><span>Talle</span><div class="modal-size-options" id="modalSize"></div></div><p class="modal-stock" id="modalStock"></p><button type="button" class="add" id="modalAdd">Agregar al carrito</button></div></section></div>
   <script>
     const instagram='https://www.instagram.com/geronimodeportes/';const whatsapp='https://wa.me/5492475481901';const whatsappMessage=message=>whatsapp+'?text='+encodeURIComponent(message);
-    let products=[],activeFilter='Todos',cart=JSON.parse(localStorage.getItem('gd-cart')||'[]'),favorites=new Set();
+    let products=[],activeFilter='Todos',cart=(()=>{try{
+      const saved=JSON.parse(localStorage.getItem('gd-cart')||'[]');
+      if(!Array.isArray(saved))return [];
+      const byId=new Map();
+      for(const x of saved){
+        const id=Number(x?.id),qty=Number(x?.qty);
+        if(!Number.isSafeInteger(id)||id<1||!Number.isInteger(qty)||qty<1)continue;
+        byId.set(id,Math.min(10,(byId.get(id)||0)+qty));
+      }
+      return [...byId].map(([id,qty])=>({id,qty}));
+    }catch{return []}})(),favorites=new Set();
     const grid=document.getElementById('productGrid'),input=document.getElementById('searchInput'),count=document.getElementById('cartCount'),drawer=document.getElementById('drawer'),backdrop=document.getElementById('backdrop');
     const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const normalize=value=>String(value||'').toLocaleLowerCase('es-AR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -152,8 +279,31 @@ body.modal-open{overflow:hidden}
     input.addEventListener('keydown',e=>{if(e.key==='Enter'){const first=document.querySelector('[data-search-result]');if(first){e.preventDefault();openProductModal(first.dataset.searchResult);document.getElementById('searchSuggestions').classList.remove('open');input.setAttribute('aria-expanded','false')}}});
     function setFilter(value){activeFilter=value;render();document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth',block:'start'})}
     function getVariant(id){for(const p of products){const v=p.variants.find(x=>Number(x.id)===Number(id));if(v)return{product:p,variant:v}}return null}
-    function renderCart(){const node=document.getElementById('cartItems');node.innerHTML=cart.length?cart.map(item=>{const found=getVariant(item.id);if(!found)return '';const p=found.product,v=found.variant,detail=p.hasVariants?variantLabel(v):'';return '<div class="cart-row"><img src="'+esc(v.image||p.image||'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=82')+'" alt=""/><div><strong>'+esc(p.name)+'</strong><small>'+(detail?esc(detail)+' · ':'')+'Cantidad: '+Number(item.qty)+'</small></div><button class="remove" data-remove="'+v.id+'" aria-label="Quitar '+esc(p.name)+'">×</button></div>'}).join(''):'<p class="empty">Tu carrito está vacío. Explorá el catálogo y sumá lo que te guste.</p>';renderCheckoutSummary()}
-let activeModalProductId=0,activeModalColorIndex=0,activeModalVariantId=0,activeModalImageIndex=0;
+
+    function renderCart(){
+      const node=document.getElementById('cartItems');
+      const moneyAR=amount=>new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:2}).format(amount);
+      node.innerHTML=cart.length?cart.map(item=>{
+        const found=getVariant(item.id);
+        if(!found)return '<div class="cart-unavailable">Este artículo ya no está disponible. <button type="button" data-remove="'+esc(item.id)+'">Quitar del carrito</button></div>';
+        const p=found.product,v=found.variant;
+        const unit=Number(v.offer_price)>0?Number(v.offer_price):Number(v.price);
+        const line=unit*Number(item.qty);
+        const img=v.image||p.image||'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=400&q=75';
+        return '<article class="cart-row"><img src="'+esc(img)+'" alt="'+esc(p.name)+'"/>'+
+          '<div><strong class="cart-product-name">'+esc(p.name)+'</strong>'+
+          '<small class="cart-product-detail">'+esc([v.colors?'Color: '+v.colors:'',v.sizes?'Talle: '+v.sizes:''].filter(Boolean).join(' · ')||'Producto')+'</small>'+
+          '<strong class="cart-product-price">'+moneyAR(line)+'</strong>'+
+          '<div class="cart-qty" aria-label="Cantidad">'+
+          '<button type="button" data-cart-qty="'+Number(v.id)+'" data-delta="-1" aria-label="Restar una unidad">−</button>'+
+          '<span aria-live="polite">'+Number(item.qty)+'</span>'+
+          '<button type="button" data-cart-qty="'+Number(v.id)+'" data-delta="1" aria-label="Sumar una unidad" '+(Number(item.qty)>=Number(v.stock)?'disabled':'')+'>+</button>'+
+          '</div></div><button class="cart-remove" type="button" data-remove="'+Number(v.id)+'" aria-label="Quitar '+esc(p.name)+' del carrito">×</button></article>';
+      }).join(''):'<p class="empty">Todavía no agregaste productos. Explorá el catálogo para empezar.</p>';
+      document.getElementById('cartItemHeading').textContent='('+cart.reduce((a,b)=>a+Number(b.qty||0),0)+')';
+      renderCheckoutSummary();
+    }
+    let activeModalProductId=0,activeModalColorIndex=0,activeModalVariantId=0,activeModalImageIndex=0;
     function selectedColorGroup(product,index){return product.colorGroups?.[Number(index)]||product.colorGroups?.[0]}
     function productGallery(product){return(product.colorGroups||[]).flatMap((group,colorIndex)=>{const images=group.images?.length?group.images:[group.variants[0]?.image].filter(Boolean);return images.map((src,imageIndex)=>({src,colorIndex,imageIndex}))})}function cardColorIndex(product){if(Number.isInteger(product.selectedColorIndex))return Math.max(0,Math.min(product.selectedColorIndex,(product.colorGroups||[]).length-1));const i=(product.colorGroups||[]).findIndex(c=>c.variants.some(v=>Number(v.stock)>0));return i<0?0:i}function setCardPhoto(product,index){const photos=productGallery(product);if(!photos.length)return;const image=document.querySelector('[data-product-image="'+product.id+'"]');if(!image)return;const next=(Number(index)+photos.length)%photos.length,photo=photos[next];image.src=photo.src;image.dataset.galleryIndex=String(next);image.hidden=false;image.parentElement.classList.remove('image-unavailable');product.selectedColorIndex=photo.colorIndex;product.selectedImageIndex=photo.imageIndex;product.selectedGalleryIndex=next;const count=document.querySelector('[data-gallery-count="'+product.id+'"]');if(count){count.textContent=(next+1)+' / '+photos.length;count.hidden=photos.length<2}document.querySelectorAll('[data-gallery-step="'+product.id+'"]').forEach(button=>button.hidden=photos.length<2)}function stepCardGallery(productId,direction){const product=products.find(p=>Number(p.id)===Number(productId));const image=document.querySelector('[data-product-image="'+productId+'"]');if(product&&image)setCardPhoto(product,Number(image.dataset.galleryIndex||0)+Number(direction))}function renderModalGallery(product,group){const images=group.images?.length?group.images:[group.variants[0]?.image].filter(Boolean),image=document.getElementById('modalProductImage'),previous=document.getElementById('modalGalleryPrev'),next=document.getElementById('modalGalleryNext'),thumbs=document.getElementById('modalGalleryThumbs');activeModalImageIndex=images.length?(activeModalImageIndex%images.length):0;image.src=images[activeModalImageIndex]||'';image.alt=product.name+' · '+group.color;previous.hidden=next.hidden=images.length<2;thumbs.classList.toggle('hidden',images.length<2);thumbs.innerHTML=images.length>1?images.map((src,i)=>'<button type="button" class="modal-thumbnail '+(i===activeModalImageIndex?'active':'')+'" data-modal-image="'+i+'" aria-label="Ver foto '+(i+1)+'"><img src="'+esc(src)+'" alt=""></button>').join(''):''}
     function colorSwatchValue(value){const color=normalize(value).trim();const named={'negro':'#171717','blanco':'#fff','rojo':'#d62f32','bordo':'#741c34','bordeaux':'#741c34','borgona':'#800020','vino':'#722f37','azul':'#2456a5','azul marino':'#16294d','azul francia':'#0055b8','azul electrico':'#1748d1','azulino':'#2647a8','celeste':'#68b7db','turquesa':'#40e0d0','verde':'#31865b','verde agua':'#4ca9a4','verde cemento':'#87978e','verde musgo':'#556b2f','verde oliva':'#708238','verde esmeralda':'#009b5a','verde botella':'#006b45','rosa':'#e78bad','rosa viejo':'#c08081','rosa chicle':'#ff69b4','fucsia':'#cf2783','violeta':'#7951a1','lila':'#ad91ca','lavanda':'#b7a1d1','coral':'#ff7f50','durazno':'#ffcba4','terracota':'#c45b42','naranja':'#ef8128','amarillo':'#e4c237','gris':'#92989b','gris topo':'#8b8178','beige':'#c7b18b','natural':'#e9dfcc','crudo':'#eee6d7','crema':'#fff1d0','marron':'#76513d','chocolate':'#5b3524','camel':'#c19a6b','arena':'#cbb994','plateado':'#b8bdc5','dorado':'#d4af37'};if(named[color])return named[color];if(/^#[0-9a-f]{3,8}$/i.test(value.trim()))return value.trim();return null}
@@ -163,14 +313,47 @@ let activeModalProductId=0,activeModalColorIndex=0,activeModalVariantId=0,active
     function addVariantToCart(product,variant){if(!variant||Number(variant.stock)<=0){toast('Esta variante no tiene stock disponible');return}const found=cart.find(x=>Number(x.id)===Number(variant.id));if(found&&Number(found.qty)>=Number(variant.stock)){toast('No quedan más unidades de esta variante');return}found?found.qty++:cart.push({id:Number(variant.id),qty:1});persist();closeProductModal();toast('Agregado al carrito')}
         function persist(){localStorage.setItem('gd-cart',JSON.stringify(cart));render()}
     function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2300)}
-    function openDrawer(){drawer.classList.add('open');backdrop.classList.add('open');document.getElementById('closeCart').focus()}
+    function openDrawer(){closeCheckout();drawer.classList.add('open');backdrop.classList.add('open');renderCart();document.getElementById('closeCart').focus()}
     function closeDrawer(){drawer.classList.remove('open');backdrop.classList.remove('open')}
+    function openCheckout(){
+      if(!cart.length){toast('Agregá productos al carrito para continuar.');return}
+      if(cart.some(item=>!getVariant(item.id))){toast('Hay un artículo no disponible. Quitalo del carrito antes de continuar.');return}
+      if(cart.some(item=>{const v=getVariant(item.id)?.variant;return !(Number(v?.offer_price)>0||Number(v?.price)>0)})){toast('Hay un artículo sin precio válido. Consultanos por WhatsApp.');return}
+      if(cart.some(item=>{const p=getVariant(item.id)?.variant;return !p||Number(item.qty)>Number(p.stock)})){toast('Revisá las cantidades: no hay suficiente stock.');return}
+      closeDrawer();
+      renderCheckoutSummary();
+      document.getElementById('checkoutOverlay').classList.add('open');
+      document.getElementById('checkoutOverlay').setAttribute('aria-hidden','false');
+      document.body.classList.add('checkout-open');
+      document.getElementById('closeCheckout').focus();
+    }
+    function closeCheckout(){
+      document.getElementById('checkoutOverlay').classList.remove('open');
+      document.getElementById('checkoutOverlay').setAttribute('aria-hidden','true');
+      document.body.classList.remove('checkout-open');
+    }
+    
     document.getElementById('filters').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(b)setFilter(b.dataset.filter)});
     document.addEventListener('error',e=>{const image=e.target.closest?.('[data-product-image]');if(!image)return;const product=products.find(p=>Number(p.id)===Number(image.dataset.productImage));const fallback=product?.image;if(fallback&&!image.dataset.fallbackTried&&image.src!==new URL(fallback,location.href).href){image.dataset.fallbackTried='1';image.src=fallback;return}image.hidden=true;image.parentElement.classList.add('image-unavailable')},true);
     function refreshProductColor(product,index){const group=product.colorGroups?.[Number(index)]||product.colorGroups?.[0];if(!group)return;const size=document.querySelector('[data-size-group="'+product.id+'"]');if(size){size.innerHTML=group.variants.map(v=>'<option value="'+v.id+'" '+(Number(v.stock)>0?'':'disabled')+'>'+esc(v.sizes||'Único')+' · '+(Number(v.stock)>0?'Disponible':'Agotado')+'</option>').join('');const first=group.variants.find(v=>Number(v.stock)>0)||group.variants[0];if(first)size.value=first.id}const image=document.querySelector('[data-product-image="'+product.id+'"]');if(image){image.hidden=false;image.parentElement.classList.remove('image-unavailable');image.dataset.fallbackTried='';image.src=group.images?.[0]||group.variants[0]?.image||product.image||''}const thumbs=document.querySelector('[data-thumbnails="'+product.id+'"]');if(thumbs){thumbs.innerHTML=group.images.length>1?group.images.map((src,i)=>'<button type="button" class="product-thumb '+(!i?'active':'')+'" data-gallery-image="'+product.id+'" data-image-index="'+i+'" aria-label="Ver foto '+(i+1)+'"><img src="'+esc(src)+'" alt=""></button>').join(''):'';thumbs.classList.toggle('hidden',group.images.length<2)}const variant=group.variants.find(v=>Number(v.id)===Number(size?.value))||group.variants[0],button=document.querySelector('[data-add="'+product.id+'"]');if(button){button.disabled=!variant||Number(variant.stock)<=0;button.textContent=variant&&Number(variant.stock)>0?'Agregar al carrito':'Sin stock disponible'}}
     document.addEventListener('click',e=>{const color=e.target.closest('[data-modal-color]');if(color){activeModalColorIndex=Number(color.dataset.modalColor);activeModalVariantId=0;activeModalImageIndex=0;refreshProductModal();return}const size=e.target.closest('[data-modal-size]');if(size&&!size.disabled){activeModalVariantId=Number(size.dataset.modalSize);refreshProductModal()}});
-    document.addEventListener('click',e=>{const closeModal=e.target.closest('#closeProductModal');if(closeModal){closeProductModal();return}if(e.target.id==='productModal'){closeProductModal();return}const openProduct=e.target.closest('[data-open-product]');if(openProduct){openProductModal(openProduct.dataset.openProduct);return}const cardStep=e.target.closest('[data-gallery-step]');if(cardStep){stepCardGallery(cardStep.dataset.galleryStep,cardStep.dataset.direction);return}const modalStep=e.target.closest('#modalGalleryPrev,#modalGalleryNext');if(modalStep){const product=products.find(p=>Number(p.id)===activeModalProductId),group=product&&selectedColorGroup(product,activeModalColorIndex);if(group){const images=group.images?.length?group.images:[group.variants[0]?.image].filter(Boolean);activeModalImageIndex=(activeModalImageIndex+(modalStep.id==='modalGalleryNext'?1:-1)+images.length)%images.length;product.selectedColorIndex=activeModalColorIndex;product.selectedImageIndex=activeModalImageIndex;renderModalGallery(product,group)}return}const modalThumb=e.target.closest('[data-modal-image]');if(modalThumb){const product=products.find(p=>Number(p.id)===activeModalProductId),group=product&&selectedColorGroup(product,activeModalColorIndex);if(group){activeModalImageIndex=Number(modalThumb.dataset.modalImage);product.selectedColorIndex=activeModalColorIndex;product.selectedImageIndex=activeModalImageIndex;renderModalGallery(product,group)}return}if(e.target.closest('#modalAdd')){const product=products.find(p=>Number(p.id)===activeModalProductId),group=product&&selectedColorGroup(product,activeModalColorIndex),variant=group?.variants.find(v=>Number(v.id)===activeModalVariantId);addVariantToCart(product,variant);return}const gallery=e.target.closest('[data-gallery-image]');if(gallery){const image=document.querySelector('[data-product-image="'+gallery.dataset.galleryImage+'"]'),product=products.find(p=>p.id===Number(gallery.dataset.galleryImage)),group=product?.colorGroups?.[Number(document.querySelector('[data-color-group="'+gallery.dataset.galleryImage+'"]')?.value||0)],src=group?.images?.[Number(gallery.dataset.imageIndex)];if(image&&src){image.src=src;image.hidden=false;image.parentElement.classList.remove('image-unavailable');gallery.parentElement.querySelectorAll('.product-thumb').forEach(b=>b.classList.toggle('active',b===gallery))}return}const nav=e.target.closest('[data-nav-filter]');if(nav){setFilter(nav.dataset.navFilter);document.getElementById('nav').classList.remove('show')}const quick=e.target.closest('[data-quick-filter]');if(quick)setFilter(quick.dataset.quickFilter);const camp=e.target.closest('[data-campaign-filter]');if(camp)setFilter(camp.dataset.campaignFilter);const add=e.target.closest('[data-add]');if(add){const product=products.find(x=>Number(x.id)===Number(add.dataset.add)),selector=document.querySelector('[data-size-group="'+add.dataset.add+'"]'),variant=product?.variants.find(x=>Number(x.id)===Number(selector?.value||product.id));if(!variant||Number(variant.stock)<=0){toast('Esta variante no tiene stock disponible');return}const found=cart.find(x=>Number(x.id)===Number(variant.id));if(found&&Number(found.qty)>=Number(variant.stock)){toast('No quedan más unidades de esta variante');return}found?found.qty++:cart.push({id:Number(variant.id),qty:1});persist();toast('Agregado al carrito')}const remove=e.target.closest('[data-remove]');if(remove){cart=cart.filter(x=>Number(x.id)!==Number(remove.dataset.remove));persist()}const fav=e.target.closest('[data-favorite]');if(fav){const id=Number(fav.dataset.favorite);favorites.has(id)?favorites.delete(id):favorites.add(id);render()}const ask=e.target.closest('[data-ask]');if(ask){const p=products.find(x=>Number(x.id)===Number(ask.dataset.ask)),selector=document.querySelector('[data-size-group="'+ask.dataset.ask+'"]'),variant=p?.variants.find(x=>Number(x.id)===Number(selector?.value||p.id)),message='Hola, quiero consultar por '+(p?.name||'un producto')+(variant&&p?.hasVariants?' · '+variantLabel(variant):'')+'. ¿Me pasan más información?';window.open(whatsappMessage(message),'_blank','noopener')}});
-    input.addEventListener('input',render);document.getElementById('openCart').addEventListener('click',openDrawer);document.getElementById('closeCart').addEventListener('click',closeDrawer);backdrop.addEventListener('click',closeDrawer);document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDrawer();closeProductModal()}});document.getElementById('checkout').addEventListener('click',e=>{if(cart.length){const list=cart.map(item=>{const found=getVariant(item.id);return found?'• '+found.product.name+(found.product.hasVariants?' · '+variantLabel(found.variant):'')+' — cantidad: '+item.qty:''}).filter(Boolean).join('\n'),message='Hola, quiero hacer una consulta por estos productos:\n\n'+list+'\n\n¿Me confirman disponibilidad, importe total y opciones de pago y entrega?';e.currentTarget.href=whatsappMessage(message)}else{e.preventDefault();toast('Tu carrito está vacío. Agregá un producto para consultar por WhatsApp.')}});
+    document.addEventListener('click',e=>{const closeModal=e.target.closest('#closeProductModal');if(closeModal){closeProductModal();return}if(e.target.id==='productModal'){closeProductModal();return}const openProduct=e.target.closest('[data-open-product]');if(openProduct){openProductModal(openProduct.dataset.openProduct);return}const cardStep=e.target.closest('[data-gallery-step]');if(cardStep){stepCardGallery(cardStep.dataset.galleryStep,cardStep.dataset.direction);return}const modalStep=e.target.closest('#modalGalleryPrev,#modalGalleryNext');if(modalStep){const product=products.find(p=>Number(p.id)===activeModalProductId),group=product&&selectedColorGroup(product,activeModalColorIndex);if(group){const images=group.images?.length?group.images:[group.variants[0]?.image].filter(Boolean);activeModalImageIndex=(activeModalImageIndex+(modalStep.id==='modalGalleryNext'?1:-1)+images.length)%images.length;product.selectedColorIndex=activeModalColorIndex;product.selectedImageIndex=activeModalImageIndex;renderModalGallery(product,group)}return}const modalThumb=e.target.closest('[data-modal-image]');if(modalThumb){const product=products.find(p=>Number(p.id)===activeModalProductId),group=product&&selectedColorGroup(product,activeModalColorIndex);if(group){activeModalImageIndex=Number(modalThumb.dataset.modalImage);product.selectedColorIndex=activeModalColorIndex;product.selectedImageIndex=activeModalImageIndex;renderModalGallery(product,group)}return}if(e.target.closest('#modalAdd')){const product=products.find(p=>Number(p.id)===activeModalProductId),group=product&&selectedColorGroup(product,activeModalColorIndex),variant=group?.variants.find(v=>Number(v.id)===activeModalVariantId);addVariantToCart(product,variant);return}const gallery=e.target.closest('[data-gallery-image]');if(gallery){const image=document.querySelector('[data-product-image="'+gallery.dataset.galleryImage+'"]'),product=products.find(p=>p.id===Number(gallery.dataset.galleryImage)),group=product?.colorGroups?.[Number(document.querySelector('[data-color-group="'+gallery.dataset.galleryImage+'"]')?.value||0)],src=group?.images?.[Number(gallery.dataset.imageIndex)];if(image&&src){image.src=src;image.hidden=false;image.parentElement.classList.remove('image-unavailable');gallery.parentElement.querySelectorAll('.product-thumb').forEach(b=>b.classList.toggle('active',b===gallery))}return}const nav=e.target.closest('[data-nav-filter]');if(nav){setFilter(nav.dataset.navFilter);document.getElementById('nav').classList.remove('show')}const quick=e.target.closest('[data-quick-filter]');if(quick)setFilter(quick.dataset.quickFilter);const camp=e.target.closest('[data-campaign-filter]');if(camp)setFilter(camp.dataset.campaignFilter);const add=e.target.closest('[data-add]');if(add){const product=products.find(x=>Number(x.id)===Number(add.dataset.add)),selector=document.querySelector('[data-size-group="'+add.dataset.add+'"]'),variant=product?.variants.find(x=>Number(x.id)===Number(selector?.value||product.id));if(!variant||Number(variant.stock)<=0){toast('Esta variante no tiene stock disponible');return}const found=cart.find(x=>Number(x.id)===Number(variant.id));if(found&&Number(found.qty)>=Number(variant.stock)){toast('No quedan más unidades de esta variante');return}found?found.qty++:cart.push({id:Number(variant.id),qty:1});persist();toast('Agregado al carrito')}const adjust=e.target.closest('[data-cart-qty]');if(adjust){
+      const id=Number(adjust.dataset.cartQty),delta=Number(adjust.dataset.delta),entry=cart.find(x=>Number(x.id)===id),variant=getVariant(id)?.variant;
+      if(entry&&variant&&[-1,1].includes(delta)){const next=Number(entry.qty)+delta;
+        if(next<1){cart=cart.filter(x=>Number(x.id)!==id)}
+        else if(next<=Number(variant.stock)){entry.qty=next}
+        else{toast('No hay más unidades disponibles.');return}
+        persist();
+      }return
+    }
+    const remove=e.target.closest('[data-remove]');if(remove){cart=cart.filter(x=>Number(x.id)!==Number(remove.dataset.remove));persist();return}const fav=e.target.closest('[data-favorite]');if(fav){const id=Number(fav.dataset.favorite);favorites.has(id)?favorites.delete(id):favorites.add(id);render()}const ask=e.target.closest('[data-ask]');if(ask){const p=products.find(x=>Number(x.id)===Number(ask.dataset.ask)),selector=document.querySelector('[data-size-group="'+ask.dataset.ask+'"]'),variant=p?.variants.find(x=>Number(x.id)===Number(selector?.value||p.id)),message='Hola, quiero consultar por '+(p?.name||'un producto')+(variant&&p?.hasVariants?' · '+variantLabel(variant):'')+'. ¿Me pasan más información?';window.open(whatsappMessage(message),'_blank','noopener')}});
+    input.addEventListener('input',render);document.getElementById('openCart').addEventListener('click',openDrawer);document.getElementById('closeCart').addEventListener('click',closeDrawer);backdrop.addEventListener('click',closeDrawer);
+    document.getElementById('continueCheckout').addEventListener('click',openCheckout);
+    document.getElementById('closeCheckout').addEventListener('click',closeCheckout);
+    document.getElementById('backToCart').addEventListener('click',openDrawer);
+    document.getElementById('editCheckoutCart').addEventListener('click',openDrawer);
+    document.getElementById('checkoutOverlay').addEventListener('click',e=>{if(e.target.id==='checkoutOverlay')closeCheckout()});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeCheckout();closeDrawer();closeProductModal()}});document.getElementById('checkout').addEventListener('click',e=>{if(cart.length){const list=cart.map(item=>{const found=getVariant(item.id);return found?'• '+found.product.name+(found.product.hasVariants?' · '+variantLabel(found.variant):'')+' — cantidad: '+item.qty:''}).filter(Boolean).join('\n'),message='Hola, quiero hacer una consulta por estos productos:\n\n'+list+'\n\n¿Me confirman disponibilidad, importe total y opciones de pago y entrega?';e.currentTarget.href=whatsappMessage(message)}else{e.preventDefault();toast('Tu carrito está vacío. Agregá un producto para consultar por WhatsApp.')}});
 
 
     const paywayButton=document.getElementById('paywayCheckout'),paywayStatus=document.getElementById('paywayStatus');
@@ -180,24 +363,40 @@ let activeModalProductId=0,activeModalColorIndex=0,activeModalVariantId=0,active
       const p=found.variant,price=Number(p.offer_price)>0?Number(p.offer_price):Number(p.price);
       return sum+(Number.isFinite(price)?price*Number(item.qty):0);
     },0)}
+
     function renderCheckoutSummary(){
-      document.getElementById('cartSubtotal').textContent=new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS'}).format(checkoutTotal());
-      paywayButton.disabled=!cart.length||checkoutTotal()<=0;
+      const fmt=x=>new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:2}).format(x);
+      const total=checkoutTotal();
+      document.getElementById('cartSubtotal').textContent=fmt(total);
+      document.getElementById('checkoutReviewTotal').textContent=fmt(total);
+      document.getElementById('checkoutReviewFinal').textContent=fmt(total);
+      document.getElementById('checkoutReviewCount').textContent='('+cart.reduce((a,b)=>a+Number(b.qty||0),0)+')';
+      document.getElementById('continueCheckout').disabled=!cart.length||total<=0;
+      paywayButton.disabled=!cart.length||total<=0;
+      const review=document.getElementById('checkoutReviewItems');
+      review.innerHTML=cart.map(item=>{
+        const found=getVariant(item.id);if(!found)return '<p class="cart-unavailable">Producto no disponible</p>';
+        const p=found.product,v=found.variant;
+        const unit=Number(v.offer_price)>0?Number(v.offer_price):Number(v.price);
+        return '<div class="checkout-review-item"><img src="'+esc(v.image||p.image||'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=400&q=75')+'" alt="">'+
+        '<div><strong>'+esc(p.name)+'</strong><small>'+esc([v.colors||'',v.sizes?'Talle '+v.sizes:''].filter(Boolean).join(' · '))+'</small><small>Cantidad: '+Number(item.qty)+'</small></div>'+
+        '<div class="review-item-price">'+fmt(unit*Number(item.qty))+'</div></div>';
+      }).join('')||'<p class="empty">Tu carrito está vacío.</p>';
     }
-    fetch('/api/checkout',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
-      if(d.enabled){paywayMode=d.mode;document.getElementById('onlineCheckout').style.display='block';renderCheckoutSummary();}
+        fetch('/api/checkout',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
+      if(d.enabled){paywayMode=d.mode;renderCheckoutSummary();}else{paywayMode='unavailable';paywayButton.disabled=true;paywayButton.textContent='Pago con tarjeta no disponible';}
     }).catch(()=>{});
     paywayButton.addEventListener('click',async()=>{
       if(!cart.length){toast('Agregá productos al carrito para continuar.');return}
       const nameInput=document.getElementById('buyerName'),mailInput=document.getElementById('buyerEmail'),phoneInput=document.getElementById('buyerPhone');
       const customer={name:nameInput.value.trim(),email:mailInput.value.trim(),phone:phoneInput.value.trim()};
-      const fail=(input,message)=>{input.focus();paywayStatus.textContent=message;paywayStatus.style.display='block';};
+      const fail=(input,message)=>{input.focus();paywayStatus.textContent=message;paywayStatus.hidden=false;};
       if(customer.name.length<3||customer.name.length>120)return fail(nameInput,'Ingresá tu nombre y apellido.');
       if(!mailInput.checkValidity()||!customer.email)return fail(mailInput,'Ingresá un correo electrónico válido.');
       if(customer.phone.replace(/\D/g,'').length<8)return fail(phoneInput,'Ingresá tu WhatsApp con código de área.');
-      if(!['live','pilot_real','sandbox'].includes(paywayMode))return;
+      if(!['live','pilot_real','sandbox'].includes(paywayMode)){paywayStatus.hidden=false;paywayStatus.textContent='El pago con tarjeta no está disponible ahora. Podés consultarnos por WhatsApp.';return;}
       paywayButton.disabled=true;paywayButton.textContent='Preparando pago seguro…';
-      paywayStatus.textContent='Estamos verificando el precio y el stock.';paywayStatus.style.display='block';
+      paywayStatus.textContent='Estamos verificando el precio y el stock.';paywayStatus.hidden=false;
       try{
         const response=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({items:cart.map(x=>({id:Number(x.id),qty:Number(x.qty)})),customer})});
@@ -212,7 +411,7 @@ let activeModalProductId=0,activeModalColorIndex=0,activeModalVariantId=0,active
         location.assign(u.href);
       }catch(error){
         paywayStatus.textContent=error.message||'Ocurrió un error al preparar el pago.';
-        paywayButton.disabled=false;paywayButton.textContent='Ir a pagar con tarjeta ↗';
+        paywayButton.disabled=false;paywayButton.textContent='Ir a pagar con tarjeta ↗';paywayStatus.hidden=false;
       }
     });
     const checkoutParams=new URLSearchParams(location.search),checkoutOrder=checkoutParams.get('order');
