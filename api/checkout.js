@@ -61,7 +61,7 @@ module.exports = async function checkout(req,res) {
       total_price:cents/100,site:String(process.env.PAYWAY_TEST_SITE_ID),
       success_url:base+'/?payway=pendiente&order='+id,
       cancel_url:base+'/?payway=cancelado',
-      notifications_url:base+'/api/payway-notify?order='+id,
+      notifications_url:base+'/api/payway-notify',
       template_id:Number(process.env.PAYWAY_TEST_CHECKOUT_TEMPLATE_ID),
       installments:[1],plan_gobierno:false,auth_3ds:false,
       public_apikey:String(process.env.PAYWAY_TEST_PUBLIC_KEY)
@@ -90,7 +90,7 @@ module.exports = async function checkout(req,res) {
       await run(sql,"UPDATE online_payway_orders SET status='gateway_error' WHERE id=$1",[id]);
       const status=Number(response?.status)||502;
       const providerCode=String(data?.code||data?.error_code||data?.status||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,35);
-      console.warn('payway_sandbox_checkout_unavailable',JSON.stringify({httpStatus:status,providerCode,keys:Object.keys(data||{}).slice(0,12)}));
+      console.warn('payway_sandbox_checkout_unavailable',JSON.stringify({httpStatus:status,providerCode,validation:(Array.isArray(data?.validation_errors)?data.validation_errors:[]).slice(0,8).map(x=>({code:String(x.code||'').slice(0,40),param:String(x.param||'').slice(0,60)})),keys:Object.keys(data||{}).slice(0,12)}));
       return res.status(502).json({error:response?.ok?
         'Payway devolvió una respuesta sin enlace de pago. Revisá la configuración del formulario.':
         'Payway rechazó el checkout de prueba (HTTP '+status+(providerCode?', código '+providerCode:'')+'). Revisá el Site ID y Template ID.'});
