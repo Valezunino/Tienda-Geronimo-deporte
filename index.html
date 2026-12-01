@@ -158,7 +158,11 @@ let activeModalProductId=0,activeModalColorIndex=0,activeModalVariantId=0,active
     const paywayButton=document.getElementById('paywayCheckout'),paywayStatus=document.getElementById('paywayStatus');
     fetch('/api/checkout',{cache:'no-store'}).then(r=>r.json()).then(d=>{
       if(d.enabled===true){paywayButton.style.display='inline-flex';paywayButton.style.justifyContent='center';
-        paywayStatus.textContent='Pago de prueba: no se cobrará dinero real. El stock de la tienda publicada no se modifica.';
+        const isPilot=d.mode==='pilot_real';
+        paywayButton.textContent=isPilot?'Pagar $2 con Payway · real':'Pagar con Payway · prueba';
+        paywayStatus.textContent=isPilot
+          ?'PILOTO REAL: se cobrarán $2 por una remera negra S y una M. Requiere sesión de administrador. El pago quedará pendiente de verificación hasta confirmar Payway.'
+          :'Pago de prueba: no se cobrará dinero real. El stock de la tienda publicada no se modifica.';
         paywayStatus.style.display='block';}
     }).catch(()=>{});
     paywayButton.addEventListener('click',async()=>{
@@ -171,19 +175,19 @@ let activeModalProductId=0,activeModalColorIndex=0,activeModalVariantId=0,active
         const body=await response.json();
         if(!response.ok)throw new Error(body.error||'No se pudo preparar el pago.');
         const url=new URL(body.payment_url);
-        if(url.protocol!=='https:'||url.hostname!=='developers.decidir.com')
+        if(url.protocol!=='https:'||!((body.mode==='pilot_real'&&url.hostname==='live.decidir.com')||(body.mode==='sandbox'&&url.hostname==='developers.decidir.com')))
           throw new Error('El enlace de Payway no es válido.');
         location.assign(url.href);
       }catch(error){
         paywayStatus.textContent=error.message;
-        paywayButton.disabled=false;paywayButton.textContent='Pagar con Payway · prueba';
+        paywayButton.disabled=false;paywayButton.textContent='Pagar con Payway';
       }
     });
     if(new URLSearchParams(location.search).get('payway')==='pendiente'){
-      alert('Volviste del checkout de prueba. El pago todavía NO está confirmado; no se modificó el stock.');
+      alert('Volviste de Payway. La operación está PENDIENTE DE VERIFICACIÓN. No se descuenta stock hasta que confirmemos el pago en Payway.');
     }
     if(new URLSearchParams(location.search).get('payway')==='cancelado'){
-      alert('Cancelaste el checkout de prueba. Tu carrito sigue disponible.');
+      alert('Cancelaste el checkout de Payway. Tu carrito sigue disponible.');
     }
     document.getElementById('contactWhatsapp').href=whatsappMessage('Hola, quisiera recibir asesoramiento para elegir un producto deportivo.');
     document.getElementById('menuToggle').addEventListener('click',()=>document.getElementById('nav').classList.toggle('show'));
