@@ -255,7 +255,17 @@ body.modal-open{overflow:hidden}
   <div class="product-modal-backdrop" id="productModal" aria-hidden="true"><section class="product-modal" role="dialog" aria-modal="true" aria-labelledby="modalProductName"><button type="button" class="modal-close" id="closeProductModal" aria-label="Cerrar">×</button><div class="modal-gallery"><button type="button" class="modal-arrow modal-prev" id="modalGalleryPrev" aria-label="Foto anterior">‹</button><img id="modalProductImage" class="modal-main-image" alt=""><button type="button" class="modal-arrow modal-next" id="modalGalleryNext" aria-label="Foto siguiente">›</button><div class="modal-thumbnails" id="modalGalleryThumbs"></div></div><div class="modal-info"><p class="kicker" id="modalProductCategory"></p><h2 id="modalProductName"></h2><p id="modalProductDescription"></p><strong class="modal-price" id="modalProductPrice"></strong><div class="variant-choice" id="modalColorField"><span>Color</span><div class="modal-color-swatches" id="modalColor"></div><p class="selected-color" id="modalSelectedColor"></p></div><div class="variant-choice"><span>Talle</span><div class="modal-size-options" id="modalSize"></div></div><p class="modal-stock" id="modalStock"></p><button type="button" class="add" id="modalAdd">Agregar al carrito</button></div></section></div>
   <script>
     const instagram='https://www.instagram.com/geronimodeportes/';const whatsapp='https://wa.me/5492475481901';const whatsappMessage=message=>whatsapp+'?text='+encodeURIComponent(message);
-    let products=[],activeFilter='Todos',cart=JSON.parse(localStorage.getItem('gd-cart')||'[]'),favorites=new Set();
+    let products=[],activeFilter='Todos',cart=(()=>{try{
+      const saved=JSON.parse(localStorage.getItem('gd-cart')||'[]');
+      if(!Array.isArray(saved))return [];
+      const byId=new Map();
+      for(const x of saved){
+        const id=Number(x?.id),qty=Number(x?.qty);
+        if(!Number.isSafeInteger(id)||id<1||!Number.isInteger(qty)||qty<1)continue;
+        byId.set(id,Math.min(10,(byId.get(id)||0)+qty));
+      }
+      return [...byId].map(([id,qty])=>({id,qty}));
+    }catch{return []}})(),favorites=new Set();
     const grid=document.getElementById('productGrid'),input=document.getElementById('searchInput'),count=document.getElementById('cartCount'),drawer=document.getElementById('drawer'),backdrop=document.getElementById('backdrop');
     const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
     const normalize=value=>String(value||'').toLocaleLowerCase('es-AR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -308,6 +318,7 @@ body.modal-open{overflow:hidden}
     function openCheckout(){
       if(!cart.length){toast('Agregá productos al carrito para continuar.');return}
       if(cart.some(item=>!getVariant(item.id))){toast('Hay un artículo no disponible. Quitalo del carrito antes de continuar.');return}
+      if(cart.some(item=>{const v=getVariant(item.id)?.variant;return !(Number(v?.offer_price)>0||Number(v?.price)>0)})){toast('Hay un artículo sin precio válido. Consultanos por WhatsApp.');return}
       if(cart.some(item=>{const p=getVariant(item.id)?.variant;return !p||Number(item.qty)>Number(p.stock)})){toast('Revisá las cantidades: no hay suficiente stock.');return}
       closeDrawer();
       renderCheckoutSummary();
