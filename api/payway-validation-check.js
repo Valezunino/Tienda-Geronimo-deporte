@@ -3,7 +3,7 @@ module.exports=async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
   if(req.method!=='GET'||process.env.VERCEL_ENV!=='preview')return res.status(404).json({error:'Not found'});
   const mode=String(req.query?.mode||'multi');
-  if(!['multi','one','summary','singlelow'].includes(mode))return res.status(400).json({error:'Invalid mode'});
+  if(!['multi','one','summary','singlelow','urlOrder','onlySuccess','onlyNotify'].includes(mode))return res.status(400).json({error:'Invalid mode'});
   const host=String(process.env.VERCEL_URL||'');
   if(!/^tienda-geronimo-deporte-[a-z0-9-]+\.vercel\.app$/.test(host))return res.status(403).json({error:'Invalid preview'});
   const items=[
@@ -25,6 +25,10 @@ module.exports=async function handler(req,res){
   if(mode==='one'){body.products=[items[0]];body.total_price=46500}
   if(mode==='singlelow'){body.products=[{id:31,value:100,description:'Via Venetto Negro M',quantity:1}];body.total_price=100}
   if(mode==='summary')body.payment_description='Compra de indumentaria deportiva';
+  if(['urlOrder','onlySuccess','onlyNotify'].includes(mode))body.products=items;
+  const diagnosticId='dab309f0-29cc-466b-a38a-9bdf2a59bf56';
+  if(mode==='urlOrder'||mode==='onlySuccess')body.success_url='https://'+host+'/?payway=pendiente&order='+diagnosticId;
+  if(mode==='urlOrder'||mode==='onlyNotify')body.notifications_url='https://'+host+'/api/payway-notify?order='+diagnosticId;
   try{
    const response=await fetch('https://developers.decidir.com/api/v1/checkout-payment-button/link',
     {method:'POST',headers:{apikey:String(process.env.PAYWAY_TEST_PRIVATE_KEY),'Content-Type':'application/json'},
