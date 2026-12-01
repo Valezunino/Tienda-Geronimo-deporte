@@ -3,9 +3,22 @@ module.exports=async function handler(req,res){
   res.setHeader('Cache-Control','no-store');
   if(req.method!=='GET'||process.env.VERCEL_ENV!=='preview')return res.status(404).json({error:'Not found'});
   const mode=String(req.query?.mode||'multi');
-  if(!['multi','one','summary','singlelow','urlOrder','onlySuccess','onlyNotify'].includes(mode))return res.status(400).json({error:'Invalid mode'});
+  if(!['multi','one','summary','singlelow','urlOrder','onlySuccess','onlyNotify','full'].includes(mode))return res.status(400).json({error:'Invalid mode'});
   const host=String(process.env.VERCEL_URL||'');
   if(!/^tienda-geronimo-deporte-[a-z0-9-]+\.vercel\.app$/.test(host))return res.status(403).json({error:'Invalid preview'});
+  if(mode==='full'){
+    try{
+      const r=await fetch('https://'+host+'/api/checkout',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({items:[{id:31,qty:1},{id:392,qty:1},{id:396,qty:1}]}),
+        signal:AbortSignal.timeout(15000)
+      });
+      const body=await r.json().catch(()=>({}));
+      let paymentHost='';
+      try{paymentHost=new URL(String(body.payment_url||'')).hostname}catch{}
+      return res.status(200).json({mode,checkoutStatus:r.status,ok:body.ok===true,total:body.total||null,hasPaymentUrl:!!body.payment_url,paymentHost,error:body.error||null});
+    }catch(e){return res.status(502).json({error:'Checkout test call failed',category:e.name})}
+  }
   const items=[
    {id:31,value:46500,description:'Via Venetto Negro M',quantity:1},
    {id:392,value:41000,description:'Via Venetto Uva L',quantity:1},
