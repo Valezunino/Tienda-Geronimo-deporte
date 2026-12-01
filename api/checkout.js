@@ -76,7 +76,7 @@ module.exports = async function checkout(req,res) {
       return res.status(502).json({error:'No pudimos conectar con Payway de prueba.'});
     }
     const paymentId=String(data?.payment_id||data?.id||data?.payment?.id||data?.result?.payment_id||'');
-    const urlText=String(data?.url||data?.checkout_url||data?.link||'');
+    const urlText=String(data?.payment_link||data?.data?.payment_link||data?.url||data?.checkout_url||data?.link||'');
     let paymentUrl='';
     if(response.ok&&/^[a-zA-Z0-9_-]{3,120}$/.test(paymentId))
       paymentUrl=CHECKOUT_BASE+encodeURIComponent(paymentId);
@@ -87,7 +87,12 @@ module.exports = async function checkout(req,res) {
     }
     if(!paymentUrl){
       await run(sql,"UPDATE online_payway_orders SET status='gateway_error' WHERE id=$1",[id]);
-      return res.status(502).json({error:'Payway no generó el enlace de prueba. Necesitamos verificar la configuración.'});
+      const status=Number(response?.status)||502;
+      const providerCode=String(data?.code||data?.error_code||data?.status||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,35);
+      console.warn('payway_sandbox_checkout_unavailable',JSON.stringify({httpStatus:status,providerCode,keys:Object.keys(data||{}).slice(0,12)}));
+      return res.status(502).json({error:response?.ok?
+        'Payway devolvió una respuesta sin enlace de pago. Revisá la configuración del formulario.':
+        'Payway rechazó el checkout de prueba (HTTP '+status+(providerCode?', código '+providerCode:'')+'). Revisá el Site ID y Template ID.'});
     }
     await run(sql,"UPDATE online_payway_orders SET status='link_created',gateway_payment_id=$2 WHERE id=$1",
       [id,paymentId||paymentUrl]);
