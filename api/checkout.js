@@ -76,15 +76,6 @@ module.exports = async function checkout(req,res) {
     if(!Number.isSafeInteger(cents)||cents<1||cents>99999999999)return res.status(400).json({error:'Total inválido.'});
     if(pilot() && (cents!==200 || !detail.every(p=>p.name.toLowerCase().trim()==='remera dri' && p.color.toLowerCase().trim()==='negro' && ['S','M'].includes(p.size))))
       return res.status(409).json({error:'El precio o las variantes de la prueba cambiaron. No se puede iniciar un pago real.'});
-    await run(sql,"CREATE TABLE IF NOT EXISTS online_payway_orders ("+
-      "id UUID PRIMARY KEY,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),"+
-      "status TEXT NOT NULL DEFAULT 'initiated',total_cents BIGINT NOT NULL,"+
-      "items JSONB NOT NULL,gateway_payment_id TEXT,gateway_operation_id TEXT,payway_environment TEXT)");
-    await run(sql,"ALTER TABLE online_payway_orders ADD COLUMN IF NOT EXISTS gateway_operation_id TEXT");
-    await run(sql,"ALTER TABLE online_payway_orders ADD COLUMN IF NOT EXISTS payway_environment TEXT");
-    await run(sql,"ALTER TABLE online_payway_orders ADD COLUMN IF NOT EXISTS buyer_name TEXT");
-    await run(sql,"ALTER TABLE online_payway_orders ADD COLUMN IF NOT EXISTS buyer_email TEXT");
-    await run(sql,"ALTER TABLE online_payway_orders ADD COLUMN IF NOT EXISTS buyer_phone TEXT");
     const id=randomUUID();
     await run(sql,"INSERT INTO online_payway_orders(id,status,total_cents,items,payway_environment,buyer_name,buyer_email,buyer_phone) VALUES($1,'initiated',$2,$3::jsonb,$4,$5,$6,$7)",
       [id,cents,JSON.stringify(detail),publicLive()?'live':config.mode,buyerName,buyerEmail,buyerPhone]);
