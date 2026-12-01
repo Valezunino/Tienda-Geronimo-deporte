@@ -25,6 +25,10 @@ module.exports=async function handler(req,res){
   auth_3ds:false
  };
  const templateRaw=String(env.PAYWAY_TEST_TEMPLATE_ID||'').trim();
+ const variant=String(req.query?.variant||'original');
+ if(variant==='oneNumber')body.template_id=1;
+ if(variant==='oneString')body.template_id='1';
+ if(variant==='actualString')body.template_id=templateRaw;
  const templateInfo={present:templateRaw.length>0, numericOnly:/^[0-9]+$/.test(templateRaw),length:templateRaw.length,asNumberFinite:Number.isFinite(Number(templateRaw))};
  const endpoint='https://developers.decidir.com/api/v1/checkout-payment-button/link';
  const sanitize=(value)=>{
@@ -49,6 +53,6 @@ module.exports=async function handler(req,res){
  return res.status(200).json({httpStatus:result.status,
   error_type:sanitize(data.error_type),description:sanitize(data.description),
   validation_errors:sanitize(data.validation_errors),fields:Object.keys(data||{}).slice(0,12),
-  inputFields:Object.keys(body),templateInfo});
+  inputFields:Object.keys(body),templateInfo,variant});
  }catch(e){return res.status(502).json({error:'Sandbox diagnostic network failed',category:e?.name||'Error'})}
 };
