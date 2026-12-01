@@ -187,7 +187,7 @@ let activeModalProductId=0,activeModalColorIndex=0,activeModalVariantId=0,active
     }
     document.getElementById('contactWhatsapp').href=whatsappMessage('Hola, quisiera recibir asesoramiento para elegir un producto deportivo.');
     document.getElementById('menuToggle').addEventListener('click',()=>document.getElementById('nav').classList.toggle('show'));
-    fetch('/api/products').then(r=>r.ok?r.json():Promise.reject()).then(data=>{if(Array.isArray(data.products)&&data.products.length){setProducts(data.products.map(p=>({...p,type:p.category,price:Number(p.price)})));render()}}).catch(()=>{});render();
+    fetch('/api/products',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{if(Array.isArray(data.products)&&data.products.length){setProducts(data.products.map(p=>({...p,type:p.category,price:Number(p.price)})));render()}}).catch(()=>{});render();
   </script>
 </body>
 </html>
