@@ -3,7 +3,7 @@ const { neon } = require('@neondatabase/serverless');
 const GATEWAY = 'https://developers.decidir.com/api/v1/checkout-payment-button/link';
 const CHECKOUT_BASE = 'https://developers.decidir.com/web/checkout/';
 const ready = () => process.env.VERCEL_ENV === 'preview' &&
-  ['DATABASE_URL','PAYWAY_TEST_PRIVATE_KEY','PAYWAY_TEST_PUBLIC_KEY','PAYWAY_TEST_SITE_ID','PAYWAY_TEST_TEMPLATE_ID']
+  ['DATABASE_URL','PAYWAY_TEST_PRIVATE_KEY','PAYWAY_TEST_PUBLIC_KEY','PAYWAY_TEST_SITE_ID','PAYWAY_TEST_CHECKOUT_TEMPLATE_ID']
     .every(key => !!String(process.env[key] || '').trim());
 const run = (sql,statement,args=[]) => sql.query(statement,args);
 
@@ -12,6 +12,7 @@ module.exports = async function checkout(req,res) {
   if(req.method==='GET')return res.status(200).json({enabled:ready(),mode:'sandbox'});
   if(req.method!=='POST')return res.status(405).json({error:'Método no permitido.'});
   if(!ready())return res.status(503).json({error:'El pago de prueba no está habilitado.'});
+  if(![1,2].includes(Number(process.env.PAYWAY_TEST_CHECKOUT_TEMPLATE_ID)))return res.status(503).json({error:'Configurá el Template ID de checkout de prueba (1 o 2).'});
   const host=String(process.env.VERCEL_URL||'');
   if(!/^tienda-geronimo-deporte-[a-z0-9-]+\.vercel\.app$/.test(host))
     return res.status(503).json({error:'No está disponible el dominio de prueba.'});
@@ -61,7 +62,7 @@ module.exports = async function checkout(req,res) {
       success_url:base+'/?payway=pendiente&order='+id,
       cancel_url:base+'/?payway=cancelado',
       notifications_url:base+'/api/payway-notify?order='+id,
-      template_id:Number(process.env.PAYWAY_TEST_TEMPLATE_ID),
+      template_id:Number(process.env.PAYWAY_TEST_CHECKOUT_TEMPLATE_ID),
       installments:[1],plan_gobierno:false,auth_3ds:false,
       public_apikey:String(process.env.PAYWAY_TEST_PUBLIC_KEY)
     };
