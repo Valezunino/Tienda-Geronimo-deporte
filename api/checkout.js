@@ -1,6 +1,6 @@
 const { randomUUID } = require('node:crypto');
 const { neon } = require('@neondatabase/serverless');
-const { authorized } = require('./_auth');
+const { identity } = require('./_auth');
 // Habilitación controlada: ningún cliente común verá cobros reales durante el piloto.
 const live = () => process.env.VERCEL_ENV === 'production';
 const pilot = () => live() && process.env.PAYWAY_MODE === 'pilot';
@@ -17,7 +17,7 @@ const cfg = () => live() ? {
 };
 const ready = req => {
   if (!['production','preview'].includes(process.env.VERCEL_ENV)) return false;
-  if (live() && (!pilot() || !authorized(req))) return false;
+  if (live() && (!pilot() || identity(req)?.role !== 'owner')) return false;
   const c=cfg();
   return !!String(process.env.DATABASE_URL||'').trim()
     && [c.publicKey,c.privateKey,c.site,c.template].every(x=>!!String(x||'').trim())
