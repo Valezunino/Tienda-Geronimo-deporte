@@ -180,7 +180,7 @@ export class StoreService {
   }
   private readSavedCart(): CartLine[] {
     try {
-      const saved: unknown = JSON.parse(localStorage.getItem('geronimo-angular-cart') || '[]');
+      const saved: unknown = JSON.parse(localStorage.getItem('geronimo-angular-cart') || localStorage.getItem('gd-cart') || '[]');
       if (!Array.isArray(saved)) return [];
       return saved.filter((x): x is CartLine => typeof x === 'object' && x !== null &&
         Number.isSafeInteger(x.id) && Number.isInteger(x.qty) && x.qty > 0 && x.qty <= 10)
