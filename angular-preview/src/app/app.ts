@@ -27,7 +27,7 @@ export class App {
   readonly isPublicDomain = location.hostname === 'tienda-geronimo-deporte.vercel.app';
   constructor() {
     this.http.get<{enabled:boolean,mode:string}>('/api/checkout').subscribe({
-      next: data => this.paymentEnabled.set(data.enabled===true && data.mode==='live' && this.isPublicDomain),
+      next: data => this.paymentEnabled.set(data.enabled===true && (data.mode==='live'||data.mode==='pilot_real') && this.isPublicDomain),
       error: () => this.paymentEnabled.set(false)
     });
     const params = new URLSearchParams(location.search);
@@ -281,7 +281,7 @@ export class App {
     this.error.set('');
     try {
       const result=await firstValueFrom(this.http.post<{ok:boolean,mode:string,payment_url:string,order_id:string,total:number}>('/api/checkout',{items,customer,delivery}));
-      if(!result.ok || result.mode!=='live')throw new Error('Payway no devolvió una operación de producción válida.');
+      if(!result.ok || !['live','pilot_real'].includes(result.mode))throw new Error('Payway no devolvió una operación de producción válida.');
       const url=new URL(result.payment_url);
       if(url.protocol!=='https:'||!['live.decidir.com','ventasonline.payway.com.ar','checkout.payway.com.ar'].includes(url.hostname)
          ||!/^\/web\/checkout\/[a-zA-Z0-9_-]{8,130}\/?$/.test(url.pathname)
