@@ -89,7 +89,7 @@ module.exports = async function checkout(req,res) {
       [id,cents,JSON.stringify(detail),publicLive()?'live':config.mode,buyerName,buyerEmail,buyerPhone,deliveryMethod,deliveryAddress,deliveryCity,deliveryZip]);
     const base=live()?'https://tienda-geronimo-deporte.vercel.app':'https://'+host;
     const payload={
-      origin_platform:'Web Geronimo Deportes',currency:'ARS',
+      origin_platform:'Web Geronimo Deportes',payment_description:'GD'+id.replace(/-/g,''),currency:'ARS',
       products:detail.map(p=>({id:p.id,value:p.unitCents/100,
         description:(p.name+' '+p.color+' '+p.size).trim().slice(0,120),quantity:p.qty})),
       total_price:cents/100,site:String(config.site),
