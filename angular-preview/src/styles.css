@@ -366,3 +366,68 @@ button.selected .radio{border:5px solid #779e25}
   .order-sidebar{order:2;width:100%;margin:0;position:static}
 }
 @media(max-width:390px){.hero h1{font-size:63px}.product-photo{height:190px}.category-tile{height:190px}.tile-label strong{font-size:30px}.header-search:focus-within{width:110px}}
+
+
+/* Vista previa de financiación. Todos los porcentajes están rotulados como demo. */
+.product-financing{margin:0 0 24px;border:1px solid #dce8c7;background:#f7fbf0;padding:15px 14px}
+.financing-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.financing-head>div{display:flex;flex-direction:column;gap:7px}
+.financing-head strong{font-size:11px;line-height:1.4}
+.financing-tag{font-size:9px;font-weight:900;letter-spacing:.08em;color:#586e39}
+.financing-head button{padding:6px;border:0;border-bottom:1px solid #6c7c5b;background:transparent;font-size:10px;font-weight:900;white-space:nowrap}
+.product-financing>p{font-size:10px;color:#6a7862;line-height:1.6;margin:10px 0 0}
+.product-financing-plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:14px 0}
+.product-financing-plans button{background:white;border:1px solid #d5dccb;padding:10px 3px;font-size:9px;font-weight:850}
+.product-financing-plans button.active{border-color:#172115;background:#1c271b;color:white}
+.product-financing-result{border-top:1px solid #ccd9bb;display:grid;gap:7px;padding-top:13px}
+.product-financing-result strong{font-size:17px}
+.product-financing-result small{font-size:10px;font-weight:800;color:#597f2a}
+.product-financing-result span{font-size:11px;line-height:1.5}
+.product-financing-result span b{color:#1f2b1a}
+.installments-warning{padding:16px 17px;margin-top:17px;background:#fff5e9;border:1px solid #ebcda7}
+.installments-warning strong{font-size:10px;color:#915c16;letter-spacing:.065em}
+.installments-warning p{font-size:11px;line-height:1.65;margin:7px 0 0;color:#815d37}
+.installment-panel{padding:16px 0 0}
+.installment-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.installment-heading>strong{font-size:11px;font-weight:900;letter-spacing:.05em}
+.installment-heading>span{font-size:9px;font-weight:900;letter-spacing:.08em;color:#7a844f;border:1px solid #dbe0d2;padding:6px 8px}
+.installment-options{display:grid;gap:9px}
+.installment-options button{min-height:74px;width:100%;border:1px solid #d7ded0;background:#fff;padding:13px 15px;display:flex;align-items:center;gap:11px;text-align:left;transition:background .15s,border-color .15s}
+.installment-options button:hover{border-color:#819c56}
+.installment-options button.selected{border-color:#8bb833;background:#f4fae9}
+.installment-radio{border:1.5px solid #aeb8a2;width:18px;height:18px;border-radius:50%;flex-shrink:0}
+.installment-options button.selected .installment-radio{border:5px solid #648b26}
+.installment-option-desc{display:grid;gap:6px;flex:1;min-width:0}
+.installment-option-desc strong{font-size:13px;font-weight:850}
+.installment-option-desc small{font-size:9px;font-weight:800;color:#926c4d;letter-spacing:.04em;line-height:1.5}
+.installment-option-desc small.no-interest{color:#517b2d}
+.installment-option-price{display:grid;justify-items:end;gap:4px;min-width:110px}
+.installment-option-price b{font-size:15px;white-space:nowrap}
+.installment-option-price small{color:#757e70;font-size:10px}
+.installment-debit-explain{font-size:12px;color:#6b7468;line-height:1.6;margin:10px 0 18px}
+.installment-breakdown{background:#f4f6f0;border:1px solid #e3e7dc;padding:16px;margin-top:14px;display:grid;gap:13px}
+.installment-breakdown h4{font-size:10px;font-weight:900;letter-spacing:.09em;margin:0 0 3px}
+.installment-breakdown>div{display:flex;align-items:center;justify-content:space-between;gap:13px;font-size:11px}
+.installment-breakdown>div>span{color:#60695e;line-height:1.4}
+.installment-breakdown>div>strong{font-size:12px;white-space:nowrap}
+.installment-breakdown .breakdown-financed{border-top:1px solid #d5dbcf;padding-top:14px;font-weight:900}
+.installment-breakdown .breakdown-financed strong{font-size:17px}
+.installment-breakdown .breakdown-installments{background:#e5efcf;padding:12px;margin:-1px -1px -1px;gap:10px}
+.installment-breakdown .breakdown-installments strong{font-size:19px;color:#354b1d}
+.installment-breakdown>p{font-size:10px;line-height:1.5;margin:0;color:#6b7664}
+.installment-disclosure{font-size:10px;line-height:1.7;color:#727b6c;margin:13px 0 0}
+.order-financed-summary{margin-top:19px;border:1px solid #dae9bd;padding:15px;background:#f7fbef}
+.order-financed-summary>span{font-size:9px;font-weight:900;letter-spacing:.08em;color:#68803d}
+.order-financed-summary>div{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:11px}
+.order-financed-summary>div>b{font-size:13px}
+.order-financed-summary .order-financed-total{padding-top:11px;border-top:1px solid #d8e2c9;font-weight:900}
+.order-financed-summary .order-financed-total strong{font-size:18px}
+@media(max-width:650px){
+  .product-financing-plans{grid-template-columns:repeat(2,1fr)}
+  .product-financing .financing-head{align-items:start;flex-direction:column}
+  .installment-options button{padding:12px 10px;gap:8px}
+  .installment-option-price{min-width:90px}
+  .installment-option-price b{font-size:13px}
+  .installment-option-desc small{font-size:8px}
+  .installment-breakdown{padding:12px}
+}
