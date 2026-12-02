@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import { StoreProduct, StoreService, Variant } from './store.service';
-import { DEMO_INSTALLMENT_PLANS, InstallmentPlan, installmentQuote } from './installments';
 import { AdminPanel } from './admin-panel';
 
 type Category = 'Todo' | 'Hombre' | 'Mujer' | 'Calzado' | 'Accesorios' | 'Ofertas';
@@ -17,6 +18,43 @@ type Delivery = 'retiro' | 'coordinar';
 export class App {
   readonly isAdminRoute = location.pathname.startsWith('/admin');
   readonly store = inject(StoreService);
+  private readonly http = inject(HttpClient);
+  readonly paymentEnabled = signal(false);
+  readonly processingPayment = signal(false);
+  readonly paymentStatus = signal('');
+  readonly paymentOrderId = signal('');
+  readonly isPublicDomain = location.hostname === 'tienda-geronimo-deporte.vercel.app';
+  constructor() {
+    this.http.get<{enabled:boolean,mode:string}>('/api/checkout').subscribe({
+      next: data => this.paymentEnabled.set(data.enabled===true && data.mode==='live' && this.isPublicDomain),
+      error: () => this.paymentEnabled.set(false)
+    });
+    const params = new URLSearchParams(location.search);
+    const order = params.get('order');
+    const returned = params.get('payway');
+    if (returned === 'cancelado') this.paymentStatus.set('El pago fue cancelado. Tu carrito sigue disponible.');
+    else if (returned && order && /^[0-9a-f-]{36}$/i.test(order)) {
+      this.paymentOrderId.set(order);
+      this.paymentStatus.set('Estamos verificando el pago con Payway. No consideres confirmada la compra todavía.');
+      this.refreshPaymentStatus();
+    }
+  }
+  async refreshPaymentStatus(): Promise<void> {
+    const id=this.paymentOrderId();
+    if(!id)return;
+    try {
+      const result=await firstValueFrom(this.http.get<{status:string}>('/api/payment-status?order='+encodeURIComponent(id)));
+      if(result.status==='paid'){
+        this.paymentStatus.set('¡Pago confirmado por Payway! Tu compra fue registrada.');
+        this.store.clear();
+        this.store.refresh();
+      } else if(result.status==='rejected'){
+        this.paymentStatus.set('Payway rechazó la operación. Tu carrito sigue disponible para volver a intentar.');
+      } else if(result.status==='paid_stock_review'){
+        this.paymentStatus.set('Pago recibido, pero tu pedido requiere revisión de disponibilidad. El comercio te contactará.');
+      } else this.paymentStatus.set('El pago todavía está pendiente de confirmación por Payway. Volvé a consultar el estado.');
+    } catch { this.paymentStatus.set('No pudimos consultar el estado del pago. Contactá al comercio con el número de pedido.'); }
+  }
   readonly categories: Category[] = ['Todo', 'Hombre', 'Mujer', 'Calzado', 'Accesorios', 'Ofertas'];
   readonly filter = signal<Category>('Todo');
   readonly query = signal('');
@@ -29,37 +67,7 @@ export class App {
   readonly selectedColor = signal('');
   readonly selectedSize = signal('');
   readonly imageIndex = signal(0);
-  readonly demoNotice = signal(false);
   readonly error = signal('');
-  readonly paymentMethod = signal<'credito' | 'debito'>('credito');
-  /** Todos estos porcentajes son DEMO y no representan planes de Payway. */
-  readonly installmentPlans = DEMO_INSTALLMENT_PLANS;
-  readonly selectedInstallments = signal(3);
-  readonly productInstallmentCount = signal(3);
-  readonly productInstallmentsOpen = signal(false);
-  readonly availableInstallmentPlans = computed(() => this.paymentMethod() === 'credito' ? this.installmentPlans : [this.installmentPlans[0]]);
-  readonly installmentSelection = computed(() => this.installmentPlans.find(p => p.count === this.selectedInstallments()) || this.installmentPlans[0]);
-  readonly checkoutInstallments = computed(() => installmentQuote(this.store.subtotal(), this.paymentMethod() === 'debito' ? this.installmentPlans[0] : this.installmentSelection()));
-  readonly productUnitPrice = computed(() => {
-    const variant = this.selectedVariant();
-    if (!variant) return 0;
-    return variant.offer > 0 ? variant.offer : variant.price;
-  });
-  readonly productInstallmentPlan = computed(() => this.installmentPlans.find(p => p.count === this.productInstallmentCount()) || this.installmentPlans[0]);
-  readonly productInstallments = computed(() => installmentQuote(this.productUnitPrice(), this.productInstallmentPlan()));
-  quoteFor(total: number, plan: InstallmentPlan) { return installmentQuote(total, plan); }
-  setPaymentMethod(method: 'credito' | 'debito'): void {
-    this.paymentMethod.set(method);
-    this.selectedInstallments.set(method === 'debito' ? 1 : 3);
-    this.demoNotice.set(false);
-  }
-  selectInstallments(count: number): void {
-    if (this.paymentMethod() === 'debito') return;
-    if (this.installmentPlans.some(p => p.count === count)) {
-      this.selectedInstallments.set(count);
-      this.demoNotice.set(false);
-    }
-  }
   buyer = { name: '', email: '', phone: '', address: '', city: '', zip: '' };
   readonly delivery = signal<Delivery>('retiro');
   readonly filteredProducts = computed(() => {
@@ -95,7 +103,7 @@ export class App {
     return relevant?.gallery?.length ? relevant.gallery : relevant?.image ? [relevant.image] : [];
   });
   readonly currentImage = computed(() => this.productImages()[this.imageIndex()] || this.productOpen()?.image || '');
-  readonly checkoutProgress = computed(() => this.checkoutStep() === 1 ? 'Datos y entrega' : this.checkoutStep() === 2 ? 'Medio de pago' : 'Vista previa');
+
 
   selectCategory(category: Category): void {
     this.filter.set(category);
@@ -116,8 +124,6 @@ export class App {
     this.selectedColor.set(preferred?.color || product.colors[0] || '');
     this.selectedSize.set(preferred?.size || '');
     this.imageIndex.set(0);
-    this.productInstallmentsOpen.set(false);
-    this.productInstallmentCount.set(3);
     this.mobileMenu.set(false);
   }
   changeColor(color: string): void {
@@ -157,11 +163,8 @@ export class App {
     this.checkoutOpen.set(true);
     this.checkoutStep.set(1);
     this.error.set('');
-    this.demoNotice.set(false);
-    this.paymentMethod.set('credito');
-    this.selectedInstallments.set(3);
   }
-  closeCheckout(): void { this.checkoutOpen.set(false); this.demoNotice.set(false); }
+  closeCheckout(): void { this.checkoutOpen.set(false); }
   goBackToCart(): void { this.checkoutOpen.set(false); this.cartOpen.set(true); this.checkoutStep.set(1); }
   nextCheckoutStep(): void {
     const b = this.buyer;
@@ -177,9 +180,33 @@ export class App {
     this.error.set('');
     this.checkoutStep.set(2);
   }
-  previewPayment(): void {
+  async payWithPayway(): Promise<void> {
+    if(!this.paymentEnabled()||!this.isPublicDomain){
+      this.error.set('Payway todavía no está habilitado en esta versión. No se generó ningún cobro.');
+      return;
+    }
+    if(this.processingPayment())return;
+    if(!this.store.cartItems().length){this.error.set('El carrito está vacío.');return}
+    const customer={name:this.buyer.name.trim(),email:this.buyer.email.trim(),phone:this.buyer.phone.trim()};
+    const items=this.store.cartItems().map(({variant,qty})=>({id:variant.id,qty}));
+    this.processingPayment.set(true);
     this.error.set('');
-    this.demoNotice.set(true);
+    try {
+      const result=await firstValueFrom(this.http.post<{ok:boolean,mode:string,payment_url:string,order_id:string,total:number}>('/api/checkout',{items,customer}));
+      if(!result.ok || result.mode!=='live')throw new Error('Payway no devolvió una operación de producción válida.');
+      const url=new URL(result.payment_url);
+      if(url.protocol!=='https:'||!['live.decidir.com','ventasonline.payway.com.ar','checkout.payway.com.ar'].includes(url.hostname)
+         ||!/^\/web\/checkout\/[a-zA-Z0-9_-]{8,130}\/?$/.test(url.pathname)
+         ||url.username||url.password||url.search||url.hash)
+        throw new Error('El enlace seguro del pago no es válido.');
+      // El importe fue recalculado en Neon por el backend, no por el navegador.
+      this.paymentOrderId.set(result.order_id);
+      location.assign(url.href);
+    } catch(e:unknown) {
+      const error=e as {error?:{error?:string},message?:string};
+      this.error.set(error?.error?.error||error?.message||'No pudimos iniciar el pago. Intentá nuevamente.');
+      this.processingPayment.set(false);
+    }
   }
   closeAll(): void {
     this.cartOpen.set(false);
