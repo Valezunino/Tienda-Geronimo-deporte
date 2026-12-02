@@ -18,7 +18,7 @@ interface AuditEntry {id:number;actor:string;action:string;detail:string;created
 export class AdminPanel {
   private http=inject(HttpClient);
   // El prototipo consulta datos reales, pero no debe permitir cambios al servidor de producción.
-  readonly demoMode=location.hostname!=='tienda-geronimo-deporte.vercel.app';
+  readonly restrictedPreview = location.hostname !== 'tienda-geronimo-deporte.vercel.app';
   readonly authenticated=signal(false);
   readonly busy=signal(false);
   readonly section=signal<Section>('resumen');
@@ -81,7 +81,7 @@ export class AdminPanel {
     return firstValueFrom(this.http.get<T>(url,{withCredentials:true}));
   }
   private async request<T>(method:'POST'|'DELETE',url:string,data:unknown):Promise<T>{
-    if(this.demoMode)throw new Error('Modo demostración: no se permiten modificaciones de los datos reales.');
+    if(this.restrictedPreview)throw new Error('No se permiten cambios desde una dirección de revisión. Entrá al dominio principal de la tienda.');
     return firstValueFrom(this.http.request<T>(method,url,{body:data,withCredentials:true}));
   }
   can(permission:string):boolean {return this.role()==='owner'||this.perms().includes('*')||this.perms().includes(permission);}
@@ -89,17 +89,18 @@ export class AdminPanel {
     return this.role()==='owner'||this.perms().includes('*')||this.perms().includes(item.permission)||this.perms().includes(item.permission.replace('.view','.manage'));
   }
   async probe(){
-    // En Vercel este frontend usa rutas del mismo origen, sin claves ni sesiones en localStorage.
     try {
-      const data=await this.fetch<{products:Variant[]}>('/api/products?includeDrafts=1');
-      // No se toma GET público como prueba de autenticación: consultar módulo restringido.
-      await this.fetch('/api/admin/operations?module=stock');
+      if(this.restrictedPreview)return; // El ingreso a producción solo se realiza desde el dominio principal.
+      const session=await this.fetch<{authenticated:boolean;role:string;permissions:string[]}>('/api/admin/session');
+      if(!session.authenticated)return;
+      this.role.set(session.role);
+      this.perms.set(session.permissions||[]);
       this.authenticated.set(true);
-      this.products.set(data.products||[]);
       await this.changeSection('resumen');
     }catch{this.authenticated.set(false);}
   }
   async signIn(){
+    if(this.restrictedPreview){this.error.set('Por seguridad, iniciá sesión únicamente en el dominio principal de Gerónimo Deportes.');return;}
     if(!this.login.email||!this.login.password){this.error.set('Ingresá tu correo y contraseña.');return;}
     this.busy.set(true);this.error.set('');
     try{
@@ -156,7 +157,7 @@ export class AdminPanel {
     this.products.set(data.products||[]);
   }
   async execute(operation:()=>Promise<unknown>,success:string,section:Section=this.section()){
-    if(this.demoMode){this.error.set('Vista previa: para proteger la tienda real, los cambios están deshabilitados.');return}
+    if(this.restrictedPreview){this.error.set('No se permiten modificaciones desde un despliegue de revisión.');return}
     this.busy.set(true);this.error.set('');this.message.set('');
     try{await operation();this.message.set(success);await this.changeSection(section);this.message.set(success)}
     catch(e){this.error.set(this.errorMessage(e))}
