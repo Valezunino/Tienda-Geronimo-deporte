@@ -3,7 +3,7 @@
  * The checkout callback and browser redirects are never proof of payment.
  * Only a result fetched with the merchant's server-side private key can settle an order.
  */
-const orderReference = id => 'GD'+String(id||'').replace(/-/g,'').toLowerCase();
+const orderReference = id => 'gd'+String(id||'').replace(/-/g,'').toLowerCase();
 const str = value => value === null || value === undefined ? '' : String(value).trim();
 function records(body){
   if (Array.isArray(body)) return body;
