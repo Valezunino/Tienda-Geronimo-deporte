@@ -85,7 +85,7 @@
                 <label class="wide">Talles separados por coma<input name="sizes" [(ngModel)]="newProduct.sizes" placeholder="S,M,L,XL"></label>
                 <label class="wide">Descripción<textarea name="description" [(ngModel)]="newProduct.description" rows="2" placeholder="Tela, modelo, uso y características"></textarea></label>
                 <label class="wide">Fotografías del producto<input type="file" accept="image/png,image/jpeg,image/webp" multiple (change)="uploadImages($event)" [disabled]="imageLoading()"></label>
-                @if(productImages.length){<div class="admin-image-previews wide">@for(image of productImages;track image){<img [src]="image" alt="Fotografía seleccionada"></div>}}
+                @if(productImages.length){<div class="admin-image-previews wide">@for(image of productImages;track image){<img [src]="image" alt="Fotografía seleccionada">}</div>}
                 <div class="wide"><button class="admin-primary-btn" type="submit" [disabled]="demoMode||busy()||imageLoading()">GUARDAR PRODUCTO →</button></div>
               </form>
             </section>
