@@ -1,3 +1,6 @@
+@if (isAdminRoute) {
+  <app-admin-panel />
+} @else {
 <div class="store-shell">
   <div class="top-strip">
     <div class="container strip-inner">
@@ -395,3 +398,5 @@
 }
 
 @if (store.toast()) { <div class="snackbar" role="status">{{store.toast()}}</div> }
+
+}
