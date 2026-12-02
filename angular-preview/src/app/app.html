@@ -7,7 +7,7 @@
     <div class="container strip-inner">
       <span class="strip-left">INDUMENTARIA PARA TODO MOVIMIENTO</span>
       <span class="strip-center">HECHO PARA ENTRENAR. LISTO PARA TODO.</span>
-      <span class="strip-right"><span class="live-dot"></span> NUEVO FRONTEND ANGULAR</span>
+      <span class="strip-right">GERÓNIMO DEPORTES · ROJAS</span>
     </div>
   </div>
 
@@ -28,10 +28,28 @@
         <button type="button" (click)="selectCategory('Ofertas')" class="sale-link">Ofertas <span>↗</span></button>
       </nav>
       <div class="header-actions">
-        <label class="header-search" aria-label="Buscar productos">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 5 5"/></svg>
-          <input type="search" [ngModel]="query()" (ngModelChange)="onSearch($event)" placeholder="Buscar prendas, talles..." (keydown.enter)="scrollToCatalog()">
-        </label>
+        <div class="search-area header-search-area">
+          <label class="header-search" aria-label="Buscar productos">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m16 16 5 5"/></svg>
+            <input type="search" [ngModel]="query()" (ngModelChange)="onSearch($event)" (focus)="onSearchFocus('header')" (keydown)="searchKeys($event)" autocomplete="off" aria-label="Buscar prendas" placeholder="Buscar prendas, talles...">
+          </label>
+          @if (searchOpen() && searchOrigin()==='header' && query().trim()) {
+  <div class="search-suggestions" role="listbox" aria-label="Sugerencias de productos">
+    <div class="suggestion-heading"><span>RESULTADOS DE BÚSQUEDA</span><small>{{searchSuggestions().length}} sugerencias</small></div>
+    @for (item of searchSuggestions(); track item.key; let i=$index) {
+      <button type="button" role="option" [attr.aria-selected]="highlightedSearch()===i" class="search-suggestion" [class.focused]="highlightedSearch()===i" (mouseenter)="highlightedSearch.set(i)" (click)="chooseSearchSuggestion(item)">
+        <span class="suggestion-photo">@if(item.image){<img [src]="item.image" [alt]="item.name" loading="lazy">}</span>
+        <span class="suggestion-copy"><strong>{{item.name}}</strong><small>{{item.category}} · {{item.colors.length>1?item.colors.length+' colores':(item.colors[0]||'Ver producto')}}</small></span>
+        <b>{{currency(productPrice(item))}}</b>
+      </button>
+    }
+    @if(!searchSuggestions().length) {
+      <div class="search-no-match">No encontramos productos para “{{query()}}”.</div>
+    }
+    <button class="search-show-all" type="button" (click)="submitSearch()">VER RESULTADOS EN EL CATÁLOGO <span>↗</span></button>
+  </div>
+}
+        </div>
         <button class="icon-btn cart-trigger" type="button" (click)="openCart()" aria-label="Abrir carrito">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1 13H5L4 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>
           <span class="cart-bubble">{{ store.cartCount() }}</span>
@@ -103,7 +121,25 @@
               <button type="button" [class.active]="filter()===cat" (click)="selectCategory(cat)">{{cat}}</button>
             }
           </div>
-          <label class="mobile-search"><span>Buscar</span><input [ngModel]="query()" (ngModelChange)="onSearch($event)" type="search" placeholder="¿Qué estás buscando?"></label>
+          <div class="search-area catalog-search-area">
+            <label class="mobile-search"><span>Buscar productos</span><input [ngModel]="query()" (ngModelChange)="onSearch($event)" (focus)="onSearchFocus('catalog')" (keydown)="searchKeys($event)" type="search" autocomplete="off" placeholder="¿Qué estás buscando?"></label>
+            @if (searchOpen() && searchOrigin()==='catalog' && query().trim()) {
+  <div class="search-suggestions" role="listbox" aria-label="Sugerencias de productos">
+    <div class="suggestion-heading"><span>RESULTADOS DE BÚSQUEDA</span><small>{{searchSuggestions().length}} sugerencias</small></div>
+    @for (item of searchSuggestions(); track item.key; let i=$index) {
+      <button type="button" role="option" [attr.aria-selected]="highlightedSearch()===i" class="search-suggestion" [class.focused]="highlightedSearch()===i" (mouseenter)="highlightedSearch.set(i)" (click)="chooseSearchSuggestion(item)">
+        <span class="suggestion-photo">@if(item.image){<img [src]="item.image" [alt]="item.name" loading="lazy">}</span>
+        <span class="suggestion-copy"><strong>{{item.name}}</strong><small>{{item.category}} · {{item.colors.length>1?item.colors.length+' colores':(item.colors[0]||'Ver producto')}}</small></span>
+        <b>{{currency(productPrice(item))}}</b>
+      </button>
+    }
+    @if(!searchSuggestions().length) {
+      <div class="search-no-match">No encontramos productos para “{{query()}}”.</div>
+    }
+    <button class="search-show-all" type="button" (click)="submitSearch()">VER RESULTADOS EN EL CATÁLOGO <span>↗</span></button>
+  </div>
+}
+          </div>
         </div>
         @if (store.loading()) {
           <div class="loading-grid" aria-live="polite">
@@ -117,17 +153,32 @@
           <div class="products-grid">
             @for (product of filteredProducts().slice(0, visibleCount()); track product.key; let idx=$index) {
               <article class="product-card">
-                <button class="product-photo" type="button" (click)="openProduct(product)" [attr.aria-label]="'Ver detalles de '+product.name">
-                  @if (product.image) {
-                    <img loading="lazy" [src]="product.image" [alt]="product.name" referrerpolicy="no-referrer">
-                  } @else { <span class="image-placeholder">GERÓNIMO<br>DEPORTES</span> }
-                  @if (!product.available) { <span class="sold-label">AGOTADO</span> }
-                  @else if (idx < 4) { <span class="new-label">NEW ARRIVAL</span> }
-                  @if (product.variants.length > 1) { <span class="variant-count">{{product.variants.length}} talles / variantes</span> }
-                </button>
-                <button class="favorite-btn" [class.saved]="hasFavorite(product.key)" type="button" [attr.aria-label]="hasFavorite(product.key)?'Quitar de favoritos':'Agregar a favoritos'" (click)="store.toggleFavorite(product.key)">
-                  {{hasFavorite(product.key)?'♥':'♡'}}
-                </button>
+                <div class="product-visual">
+                  <button class="product-photo" type="button" (click)="openProduct(product)" [attr.aria-label]="'Ver detalles de '+product.name">
+                    @if (cardSlide(product); as slide) {
+                      <img loading="lazy" [src]="slide.url" [alt]="product.name+(slide.color?' color '+slide.color:'')">
+                    } @else { <span class="image-placeholder">Imagen no disponible</span> }
+                    @if (!product.available) { <span class="sold-label">AGOTADO</span> }
+                  </button>
+                  @if(cardSlides(product).length>1){
+                    <div class="card-photo-controls">
+                      <button type="button" class="card-photo-arrow" (click)="cycleCardPhoto(product,-1)" [attr.aria-label]="'Ver foto anterior de '+product.name">‹</button>
+                      <span class="card-photo-counter">{{cardSlideIndex(product)+1}} / {{cardSlides(product).length}}</span>
+                      <button type="button" class="card-photo-arrow" (click)="cycleCardPhoto(product,1)" [attr.aria-label]="'Ver siguiente foto de '+product.name">›</button>
+                    </div>
+                  }
+                  <button class="favorite-btn" [class.saved]="hasFavorite(product.key)" type="button" [attr.aria-label]="hasFavorite(product.key)?'Quitar de favoritos':'Agregar a favoritos'" (click)="store.toggleFavorite(product.key)">
+                    {{hasFavorite(product.key)?'♥':'♡'}}
+                  </button>
+                </div>
+                @if(product.colors.length>1){
+                  <div class="product-colors" role="group" [attr.aria-label]="'Colores disponibles para '+product.name">
+                    @for(color of product.colors.slice(0,5);track color){
+                      <button type="button" [class.active]="cardSlide(product)?.color===color" (click)="chooseCardColor(product,color)">{{color}}</button>
+                    }
+                    @if(product.colors.length>5){<span>+{{product.colors.length-5}}</span>}
+                  </div>
+                }
                 <div class="product-info">
                   <div class="product-meta"><span>{{product.category}}</span><span class="product-meta-dot">●</span><span>{{product.available?'Disponible':'Sin stock'}}</span></div>
                   <button type="button" class="product-name" (click)="openProduct(product)">{{product.name}}</button>
@@ -167,7 +218,7 @@
       <div><strong>CONTACTO</strong><a target="_blank" rel="noopener" href="https://wa.me/5492475481901">WhatsApp</a><a target="_blank" rel="noopener" href="https://www.instagram.com/geronimodeportes/">Instagram</a><span>Rojas, Buenos Aires · Argentina</span></div>
       <div class="footer-cta"><span>¿LISTO PARA MOVERTE?</span><button type="button" (click)="scrollToCatalog()">ELEGÍ TU EQUIPO ↗</button></div>
     </div>
-    <div class="container footer-bottom"><span>© 2026 GERÓNIMO DEPORTES</span><span>TIENDA ANGULAR · EN INTEGRACIÓN</span></div>
+    <div class="container footer-bottom"><span>© 2026 GERÓNIMO DEPORTES</span><span>INDUMENTARIA · PASIÓN · MOVIMIENTO</span></div>
   </footer>
 </div>
 
@@ -176,12 +227,21 @@
     <div class="product-dialog" role="dialog" aria-modal="true" [attr.aria-label]="'Detalles de '+product.name" (click)="$event.stopPropagation()">
       <button type="button" class="dialog-close" (click)="productOpen.set(null)" aria-label="Cerrar">×</button>
       <div class="detail-gallery">
-        @if (currentImage()) { <img [src]="currentImage()" [alt]="product.name"> }
-        @if (productImages().length > 1) {
-          <div class="detail-arrows">
-            <button type="button" (click)="stepImage(-1)" aria-label="Foto anterior">←</button>
-            <span>{{imageIndex()+1}} / {{productImages().length}}</span>
-            <button type="button" (click)="stepImage(1)" aria-label="Foto siguiente">→</button>
+        <div class="detail-photo-stage">
+          @if (currentImage()) { <img [src]="currentImage()" [alt]="product.name+' '+selectedColor()"> }
+          @if (productImages().length > 1) {
+            <button type="button" class="detail-photo-prev" (click)="stepImage(-1)" aria-label="Foto anterior">‹</button>
+            <button type="button" class="detail-photo-next" (click)="stepImage(1)" aria-label="Foto siguiente">›</button>
+            <div class="detail-counter">{{imageIndex()+1}} / {{productImages().length}}</div>
+          }
+        </div>
+        @if(productImages().length>1){
+          <div class="detail-thumbnails" role="group" aria-label="Fotos del producto">
+            @for(photo of productImages();track photo;let i=$index){
+              <button type="button" [class.active]="imageIndex()===i" (click)="selectProductImage(i)" [attr.aria-label]="'Ver imagen '+(i+1)">
+                <img [src]="photo" [alt]="'Detalle '+(i+1)+' de '+product.name" loading="lazy">
+              </button>
+            }
           </div>
         }
       </div>
@@ -193,14 +253,18 @@
         <p class="detail-description">{{product.description || 'Prenda deportiva diseñada para acompañarte en cada movimiento.'}}</p>
         <div class="product-financing">
           <div class="financing-head"><div><span class="financing-tag">MEDIOS DE PAGO</span><strong>Tarjeta de crédito o débito a través de Payway</strong></div></div>
-          <p>Por ahora la integración solicita un pago. No se anuncian cuotas ni intereses que Payway no haya confirmado para el comercio.</p>
+          <p>Pago seguro en Payway. Las condiciones disponibles se informan al pagar.</p>
         </div>
         @if (product.colors.length) {
-          <div class="detail-choice-head"><strong>Color</strong><span>{{selectedColor()}}</span></div>
-          <div class="color-options">
-            @for (color of product.colors; track color) {
-              <button type="button" [class.active]="selectedColor()===color" (click)="changeColor(color)">{{color}}</button>
-            }
+          <div class="detail-choice-head"><strong>Elegí tu color</strong><span>{{selectedColor()}}</span></div>
+          <div class="detail-color-row">
+            @if(product.colors.length>1){<button type="button" class="detail-color-arrow" (click)="cycleProductColor(-1)" aria-label="Color anterior">‹</button>}
+            <div class="color-options">
+              @for (color of product.colors; track color) {
+                <button type="button" [class.active]="selectedColor()===color" (click)="changeColor(color)">{{color}}</button>
+              }
+            </div>
+            @if(product.colors.length>1){<button type="button" class="detail-color-arrow" (click)="cycleProductColor(1)" aria-label="Siguiente color">›</button>}
           </div>
         }
         <div class="detail-choice-head"><strong>Seleccioná tu talle</strong><span>Stock por variante</span></div>
@@ -211,7 +275,7 @@
         </div>
         <p class="availability" [class.unavailable]="!selectedVariant()?.stock">{{selectedVariant()?.stock ? '✓ Disponible en este talle' : 'Sin stock en este talle'}}</p>
         <button type="button" class="detail-add" (click)="addSelected()" [disabled]="!selectedVariant()?.stock">AGREGAR AL CARRITO <span>↗</span></button>
-        <p class="detail-small">El pedido se confirma únicamente al completar el pago en la tienda definitiva.</p>
+        <p class="detail-small">Tu pedido se confirma una vez que el pago sea aprobado.</p>
       </div>
     </div>
   </div>
@@ -296,21 +360,20 @@
         } @else {
           <section class="checkout-panel">
             <div class="panel-heading"><span>02</span><div><h3>PAGO CON TARJETA</h3><p>La operación se realiza en la plataforma segura de Payway.</p></div></div>
-            <div class="payment-options">
-              <div class="payment-option-real"><span class="payment-symbol">▤</span><span><strong>Tarjeta de crédito o débito</strong><small>Payway permite ingresar los datos de la tarjeta de forma segura.</small></span><span class="radio"></span></div>
+            <div class="payment-option-real">
+              <span class="payment-card-icon" aria-hidden="true">▤</span>
+              <span><strong>Tarjeta de crédito o débito</strong><small>Serás redirigido a Payway para completar el pago.</small></span>
+              <span class="payment-option-check" aria-hidden="true">✓</span>
             </div>
-            <div class="installments-warning" role="note">
-              <strong>CONDICIONES DE CUOTAS</strong>
-              <p>Actualmente nuestra integración envía el pago en una cuota. No mostramos planes, tasas ni financiación sin confirmar la habilitación real de Payway. No ingreses datos bancarios en esta página.</p>
-            </div>
-            <div class="payment-security">♧ &nbsp; Gerónimo Deportes no almacena los datos de tu tarjeta. El pago se completa en Payway.</div>
+            <p class="payment-conditions">Pago único. Si existen otras opciones habilitadas, Payway informará sus condiciones antes de confirmar.</p>
+            <p class="payment-security">Tu tarjeta se ingresa directamente en Payway. No guardamos sus datos.</p>
           </section>
           @if(error()){<p class="form-error" role="alert">{{error()}}</p>}
           @if(paymentEnabled()){
             <button type="button" class="checkout-next" [disabled]="processingPayment()" (click)="payWithPayway()">{{processingPayment()?'GENERANDO PAGO SEGURO…':'IR A PAGAR CON PAYWAY'}} <span>↗</span></button>
           } @else {
-            <p class="form-error" role="status">El cobro con tarjeta todavía no está habilitado en este entorno. No se generó ningún pago. Para una compra, contactá al comercio.</p>
-            <a class="checkout-next" target="_blank" rel="noopener" href="https://wa.me/5492475481901">CONSULTAR POR WHATSAPP <span>↗</span></a>
+            <p class="checkout-help-note">Para finalizar tu pedido, comunicate con nuestro equipo.</p>
+            <a class="checkout-next" target="_blank" rel="noopener" href="https://wa.me/5492475481901">CONTINUAR POR WHATSAPP <span>↗</span></a>
           }
         }
       </div>
