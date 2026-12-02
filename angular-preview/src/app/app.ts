@@ -189,10 +189,12 @@ export class App {
     if(!this.store.cartItems().length){this.error.set('El carrito está vacío.');return}
     const customer={name:this.buyer.name.trim(),email:this.buyer.email.trim(),phone:this.buyer.phone.trim()};
     const items=this.store.cartItems().map(({variant,qty})=>({id:variant.id,qty}));
+    const delivery={method:this.delivery(),address:this.delivery()==='coordinar'?this.buyer.address.trim():'',
+      city:this.delivery()==='coordinar'?this.buyer.city.trim():'',zip:this.delivery()==='coordinar'?this.buyer.zip.trim():''};
     this.processingPayment.set(true);
     this.error.set('');
     try {
-      const result=await firstValueFrom(this.http.post<{ok:boolean,mode:string,payment_url:string,order_id:string,total:number}>('/api/checkout',{items,customer}));
+      const result=await firstValueFrom(this.http.post<{ok:boolean,mode:string,payment_url:string,order_id:string,total:number}>('/api/checkout',{items,customer,delivery}));
       if(!result.ok || result.mode!=='live')throw new Error('Payway no devolvió una operación de producción válida.');
       const url=new URL(result.payment_url);
       if(url.protocol!=='https:'||!['live.decidir.com','ventasonline.payway.com.ar','checkout.payway.com.ar'].includes(url.hostname)
