@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { StoreProduct, StoreService, Variant } from './store.service';
+import { DEMO_INSTALLMENT_PLANS, InstallmentPlan, installmentQuote } from './installments';
 
 type Category = 'Todo' | 'Hombre' | 'Mujer' | 'Calzado' | 'Accesorios' | 'Ofertas';
 type Delivery = 'retiro' | 'coordinar';
@@ -29,6 +30,34 @@ export class App {
   readonly demoNotice = signal(false);
   readonly error = signal('');
   readonly paymentMethod = signal<'credito' | 'debito'>('credito');
+  /** Todos estos porcentajes son DEMO y no representan planes de Payway. */
+  readonly installmentPlans = DEMO_INSTALLMENT_PLANS;
+  readonly selectedInstallments = signal(3);
+  readonly productInstallmentCount = signal(3);
+  readonly productInstallmentsOpen = signal(false);
+  readonly availableInstallmentPlans = computed(() => this.paymentMethod() === 'credito' ? this.installmentPlans : [this.installmentPlans[0]]);
+  readonly installmentSelection = computed(() => this.installmentPlans.find(p => p.count === this.selectedInstallments()) || this.installmentPlans[0]);
+  readonly checkoutInstallments = computed(() => installmentQuote(this.store.subtotal(), this.paymentMethod() === 'debito' ? this.installmentPlans[0] : this.installmentSelection()));
+  readonly productUnitPrice = computed(() => {
+    const variant = this.selectedVariant();
+    if (!variant) return 0;
+    return variant.offer > 0 ? variant.offer : variant.price;
+  });
+  readonly productInstallmentPlan = computed(() => this.installmentPlans.find(p => p.count === this.productInstallmentCount()) || this.installmentPlans[0]);
+  readonly productInstallments = computed(() => installmentQuote(this.productUnitPrice(), this.productInstallmentPlan()));
+  quoteFor(total: number, plan: InstallmentPlan) { return installmentQuote(total, plan); }
+  setPaymentMethod(method: 'credito' | 'debito'): void {
+    this.paymentMethod.set(method);
+    this.selectedInstallments.set(method === 'debito' ? 1 : 3);
+    this.demoNotice.set(false);
+  }
+  selectInstallments(count: number): void {
+    if (this.paymentMethod() === 'debito') return;
+    if (this.installmentPlans.some(p => p.count === count)) {
+      this.selectedInstallments.set(count);
+      this.demoNotice.set(false);
+    }
+  }
   buyer = { name: '', email: '', phone: '', address: '', city: '', zip: '' };
   readonly delivery = signal<Delivery>('retiro');
   readonly filteredProducts = computed(() => {
@@ -85,6 +114,8 @@ export class App {
     this.selectedColor.set(preferred?.color || product.colors[0] || '');
     this.selectedSize.set(preferred?.size || '');
     this.imageIndex.set(0);
+    this.productInstallmentsOpen.set(false);
+    this.productInstallmentCount.set(3);
     this.mobileMenu.set(false);
   }
   changeColor(color: string): void {
@@ -125,6 +156,8 @@ export class App {
     this.checkoutStep.set(1);
     this.error.set('');
     this.demoNotice.set(false);
+    this.paymentMethod.set('credito');
+    this.selectedInstallments.set(3);
   }
   closeCheckout(): void { this.checkoutOpen.set(false); this.demoNotice.set(false); }
   goBackToCart(): void { this.checkoutOpen.set(false); this.cartOpen.set(true); this.checkoutStep.set(1); }
