@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -8,6 +8,7 @@ import { AdminPanel } from './admin-panel';
 
 type Category = 'Todo' | 'Hombre' | 'Mujer' | 'Calzado' | 'Accesorios' | 'Ofertas';
 type Delivery = 'retiro' | 'coordinar';
+type GallerySlide = {url:string;color:string};
 
 @Component({
   selector: 'app-root',
@@ -58,6 +59,79 @@ export class App {
   readonly categories: Category[] = ['Todo', 'Hombre', 'Mujer', 'Calzado', 'Accesorios', 'Ofertas'];
   readonly filter = signal<Category>('Todo');
   readonly query = signal('');
+  readonly searchOpen = signal(false);
+  readonly searchOrigin = signal<'header'|'catalog'>('header');
+  readonly highlightedSearch = signal(-1);
+  readonly searchSuggestions = computed(() => {
+    const term=this.store.normalized(this.query().trim());
+    if(!term)return [];
+    return this.store.products().filter(product => this.store.normalized(
+      [product.name,product.description,product.category,...product.variants.map(v=>[v.modelCode,v.color,v.size].join(' '))].join(' ')
+    ).includes(term)).slice(0,7);
+  });
+  readonly cardIndex = signal<Record<string,number>>({});
+  private readonly slideCache = new WeakMap<StoreProduct, GallerySlide[]>();
+  cardSlides(product:StoreProduct):GallerySlide[] {
+    const cached=this.slideCache.get(product);
+    if(cached)return cached;
+    const slides:GallerySlide[]=[];
+    const colors=product.colors.length?product.colors:[''];
+    for(const color of colors) {
+      const variants=product.variants.filter(v=>this.store.normalized(v.color)===this.store.normalized(color));
+      const preferred=variants.slice().sort((a,b)=>b.gallery.length-a.gallery.length)[0];
+      const images=[...(preferred?.gallery||[]),preferred?.image||''].filter(Boolean);
+      const used=new Set<string>();
+      for(const url of images)if(!used.has(url)){slides.push({url,color});used.add(url)}
+    }
+    if(!slides.length&&product.image)slides.push({url:product.image,color:''});
+    this.slideCache.set(product,slides);
+    return slides;
+  }
+  cardSlide(product:StoreProduct):GallerySlide|undefined {
+    const slides=this.cardSlides(product);
+    return slides.length?slides[(this.cardIndex()[product.key]||0)%slides.length]:undefined;
+  }
+  cardSlideIndex(product:StoreProduct):number {
+    const length=this.cardSlides(product).length;
+    return length?(this.cardIndex()[product.key]||0)%length:0;
+  }
+  cycleCardPhoto(product:StoreProduct,delta:number):void {
+    const count=this.cardSlides(product).length;
+    if(count<2)return;
+    this.cardIndex.update(state=>({...state,[product.key]:((state[product.key]||0)+delta+count)%count}));
+  }
+  chooseCardColor(product:StoreProduct,color:string):void {
+    const idx=this.cardSlides(product).findIndex(s=>this.store.normalized(s.color)===this.store.normalized(color));
+    if(idx>=0)this.cardIndex.update(state=>({...state,[product.key]:idx}));
+  }
+  onSearchFocus(source:'header'|'catalog'):void {
+    this.searchOrigin.set(source);
+    this.searchOpen.set(Boolean(this.query().trim()));
+  }
+  chooseSearchSuggestion(product:StoreProduct):void {
+    this.searchOpen.set(false);
+    this.highlightedSearch.set(-1);
+    this.openProduct(product);
+  }
+  submitSearch():void {
+    const chosen=this.searchSuggestions()[this.highlightedSearch()];
+    if(chosen){this.chooseSearchSuggestion(chosen);return}
+    this.searchOpen.set(false);
+    this.highlightedSearch.set(-1);
+    this.scrollToCatalog();
+  }
+  searchKeys(event:KeyboardEvent):void {
+    const results=this.searchSuggestions();
+    if(event.key==='Escape'){this.searchOpen.set(false);this.highlightedSearch.set(-1);return}
+    if(event.key==='ArrowDown'&&results.length){event.preventDefault();this.searchOpen.set(true);this.highlightedSearch.update(i=>(i+1)%results.length)}
+    else if(event.key==='ArrowUp'&&results.length){event.preventDefault();this.searchOpen.set(true);this.highlightedSearch.update(i=>(i<=0?results.length-1:i-1))}
+    else if(event.key==='Enter'){event.preventDefault();this.submitSearch()}
+  }
+  @HostListener('document:click',['$event'])
+  closeSuggestionsOnOutside(event:MouseEvent):void{
+    const el=event.target as HTMLElement;
+    if(!el.closest('.search-area'))this.searchOpen.set(false);
+  }
   readonly visibleCount = signal(12);
   readonly mobileMenu = signal(false);
   readonly cartOpen = signal(false);
@@ -98,8 +172,8 @@ export class App {
   readonly productImages = computed(() => {
     const product = this.productOpen();
     if (!product) return [];
-    const relevant = product.variants.find(v => v.color === this.selectedColor() && v.gallery.length)
-      || product.variants.find(v => v.color === this.selectedColor()) || product.variants[0];
+    const variants = product.variants.filter(v=>this.store.normalized(v.color)===this.store.normalized(this.selectedColor()));
+    const relevant = variants.slice().sort((a,b)=>b.gallery.length-a.gallery.length)[0] || product.variants[0];
     return relevant?.gallery?.length ? relevant.gallery : relevant?.image ? [relevant.image] : [];
   });
   readonly currentImage = computed(() => this.productImages()[this.imageIndex()] || this.productOpen()?.image || '');
@@ -116,13 +190,18 @@ export class App {
   }
   onSearch(term: string): void {
     this.query.set(term);
+    this.filter.set('Todo');
     this.visibleCount.set(12);
+    this.highlightedSearch.set(-1);
+    this.searchOpen.set(Boolean(term.trim()));
   }
   openProduct(product: StoreProduct): void {
     this.productOpen.set(product);
     const preferred = product.variants.find(v => v.stock > 0) || product.variants[0];
-    this.selectedColor.set(preferred?.color || product.colors[0] || '');
-    this.selectedSize.set(preferred?.size || '');
+    const displayedColor=this.cardSlide(product)?.color;
+    const preferredColor=displayedColor&&product.variants.find(v=>this.store.normalized(v.color)===this.store.normalized(displayedColor)&&v.stock>0);
+    this.selectedColor.set(preferredColor?.color || preferred?.color || product.colors[0] || '');
+    this.selectedSize.set(preferredColor?.size || preferred?.size || '');
     this.imageIndex.set(0);
     this.mobileMenu.set(false);
   }
@@ -135,10 +214,17 @@ export class App {
     this.imageIndex.set(0);
   }
   changeSize(size: string): void { this.selectedSize.set(size); }
+  cycleProductColor(delta:number):void {
+    const colors=this.productOpen()?.colors||[];
+    if(colors.length<2)return;
+    const current=colors.findIndex(c=>this.store.normalized(c)===this.store.normalized(this.selectedColor()));
+    this.changeColor(colors[((current<0?0:current)+delta+colors.length)%colors.length]);
+  }
   variantsForColor(): Variant[] {
     const product = this.productOpen();
     return product?.variants.filter(v => !this.selectedColor() || v.color === this.selectedColor()) || [];
   }
+  selectProductImage(index:number):void { if(index>=0&&index<this.productImages().length)this.imageIndex.set(index); }
   stepImage(delta: number): void {
     const len = this.productImages().length;
     if (len) this.imageIndex.set((this.imageIndex() + delta + len) % len);
