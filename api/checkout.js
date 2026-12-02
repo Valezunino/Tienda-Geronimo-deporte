@@ -85,7 +85,7 @@ module.exports = async function checkout(req,res) {
       [id,cents,JSON.stringify(detail),publicLive()?'live':config.mode,buyerName,buyerEmail,buyerPhone,deliveryMethod,deliveryAddress,deliveryCity,deliveryZip]);
     const base=live()?'https://tienda-geronimo-deporte.vercel.app':'https://'+host;
     const payload={
-      origin_platform:'Web Geronimo Deportes',payment_description:'GD'+id.replace(/-/g,''),currency:'ARS',
+      origin_platform:'Web Geronimo Deportes',currency:'ARS',
       products:detail.map(p=>({id:p.id,value:p.unitCents/100,
         description:(p.name+' '+p.color+' '+p.size).trim().slice(0,120),quantity:p.qty})),
       total_price:cents/100,site:String(config.site),
@@ -122,13 +122,19 @@ module.exports = async function checkout(req,res) {
     if(!paymentUrl){
       await run(sql,"UPDATE online_payway_orders SET status='gateway_error' WHERE id=$1",[id]);
       const status=Number(response?.status)||502;
-      const providerCode=String(data?.code||data?.error_code||data?.status||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,35);
+      const providerCode=String(data?.code||data?.error_code||data?.error_type||data?.status||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,35);
+      const providerDescription=String(data?.description||'')
+        .replace(/https?:\/\/[^\s]+/gi,'[url]')
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[email]')
+        .replace(/\b[A-Z0-9_-]{20,}\b/gi,'[token]')
+        .replace(/\b(?:\d[ -]?){12,19}\b/g,'[digits]')
+        .slice(0,160);
       let returnedLinkHost='',returnedLinkPath='';
       try{if(urlText){const u=new URL(urlText);returnedLinkHost=u.hostname;returnedLinkPath=u.pathname.slice(0,28)}}catch{}
-      console.warn('payway_checkout_unavailable',JSON.stringify({httpStatus:status,providerCode,validation:(Array.isArray(data?.validation_errors)?data.validation_errors:[]).slice(0,8).map(x=>({code:String(x.code||'').slice(0,40),param:String(x.param||'').slice(0,60)})),keys:Object.keys(data||{}).slice(0,12),returnedLinkHost,returnedLinkPath}));
+      console.warn('payway_checkout_unavailable',JSON.stringify({httpStatus:status,providerCode,providerDescription,validation:(Array.isArray(data?.validation_errors)?data.validation_errors:[]).slice(0,8).map(x=>({code:String(x.code||'').slice(0,40),param:String(x.param||'').slice(0,60)})),keys:Object.keys(data||{}).slice(0,12),returnedLinkHost,returnedLinkPath}));
       return res.status(502).json({error:response?.ok?
         'Payway generó una respuesta pero no pudimos abrir el enlace de checkout. Contactá al comercio.':
-        'Payway no pudo iniciar el pago (HTTP '+status+'). Intentá nuevamente.'});
+        'Payway no pudo preparar el pago en este momento. Tu tarjeta no fue cobrada; podés consultar con el comercio.'});
     }
     await run(sql,"UPDATE online_payway_orders SET status='link_created',gateway_payment_id=$2,gateway_operation_id=$3 WHERE id=$1",
       [id,paymentId||paymentUrl,operationId]);
