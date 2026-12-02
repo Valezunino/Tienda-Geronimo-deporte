@@ -199,7 +199,7 @@ export class App {
     this.productOpen.set(product);
     const preferred = product.variants.find(v => v.stock > 0) || product.variants[0];
     const displayedColor=this.cardSlide(product)?.color;
-    const preferredColor=displayedColor&&product.variants.find(v=>this.store.normalized(v.color)===this.store.normalized(displayedColor)&&v.stock>0);
+    const preferredColor=displayedColor ? product.variants.find(v=>this.store.normalized(v.color)===this.store.normalized(displayedColor)&&v.stock>0) : undefined;
     this.selectedColor.set(preferredColor?.color || preferred?.color || product.colors[0] || '');
     this.selectedSize.set(preferredColor?.size || preferred?.size || '');
     this.imageIndex.set(0);
