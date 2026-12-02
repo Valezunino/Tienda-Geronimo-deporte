@@ -50,7 +50,18 @@ module.exports=async function status(req,res){
   }
   const verification=uniqueVerifiedPayment([...byId.values()],order,site);
   if(!verification.matched){
-    console.info('payway_verification_no_match',{order:id,reason:verification.reason,records:byId.size});
+    const shape=[...byId.values()].slice(0,5).map(p=>({
+      keys:Object.keys(p||{}).filter(k=>!/(card|email|phone|name|address|customer|token|bin|holder|account)/i.test(k)).slice(0,32),
+      status:String(p?.status||'').slice(0,24),
+      amount:Number(p?.amount),currency:String(p?.currency||'').slice(0,6),
+      hasMerchant:Boolean(p?.site_id||p?.merchant_id||p?.site),
+      paymentIdType:typeof p?.id,
+      referenceFields:['site_transaction_id','site_operation_id','siteOperationId','operation_id','checkout_operation_id','payment_description','description'].filter(k=>p?.[k]!=null),
+      siteTransactionPrefix:String(p?.site_transaction_id||'').slice(0,4),
+      siteTransactionSuffix:String(p?.site_transaction_id||'').slice(-5),
+      hasMatchingOrderDescription:[p?.description,p?.payment_description].some(v=>String(v||'').toLowerCase().includes('gd'+id.replace(/-/g,'')))
+    }));
+    console.info('payway_verification_no_match',{order:id,reason:verification.reason,records:byId.size,shape});
     return res.status(200).json({status:'pending'});
   }
   const decision=stateOf(verification.status);
