@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/products",
+      "destination": "https://tienda-geronimo-deporte.vercel.app/api/products"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
