@@ -2,11 +2,12 @@
   <app-admin-panel />
 } @else {
 <div class="store-shell">
+  @if(paymentStatus()){<div class="payway-result-bar" role="status"><span>{{paymentStatus()}}</span>@if(paymentOrderId()){<button type="button" (click)="refreshPaymentStatus()">Consultar estado ↻</button>}</div>}
   <div class="top-strip">
     <div class="container strip-inner">
       <span class="strip-left">INDUMENTARIA PARA TODO MOVIMIENTO</span>
       <span class="strip-center">HECHO PARA ENTRENAR. LISTO PARA TODO.</span>
-      <span class="strip-right"><span class="live-dot"></span> VISTA PREVIA ANGULAR</span>
+      <span class="strip-right"><span class="live-dot"></span> NUEVO FRONTEND ANGULAR</span>
     </div>
   </div>
 
@@ -166,7 +167,7 @@
       <div><strong>CONTACTO</strong><a target="_blank" rel="noopener" href="https://wa.me/5492475481901">WhatsApp</a><a target="_blank" rel="noopener" href="https://www.instagram.com/geronimodeportes/">Instagram</a><span>Rojas, Buenos Aires · Argentina</span></div>
       <div class="footer-cta"><span>¿LISTO PARA MOVERTE?</span><button type="button" (click)="scrollToCatalog()">ELEGÍ TU EQUIPO ↗</button></div>
     </div>
-    <div class="container footer-bottom"><span>© 2026 GERÓNIMO DEPORTES</span><span>PROTOTIPO ANGULAR · SIN COBROS REALES</span></div>
+    <div class="container footer-bottom"><span>© 2026 GERÓNIMO DEPORTES</span><span>TIENDA ANGULAR · EN INTEGRACIÓN</span></div>
   </footer>
 </div>
 
@@ -191,28 +192,8 @@
 
         <p class="detail-description">{{product.description || 'Prenda deportiva diseñada para acompañarte en cada movimiento.'}}</p>
         <div class="product-financing">
-          <div class="financing-head">
-            <div><span class="financing-tag">CUOTAS / SIMULACIÓN</span><strong>¿CUÁNTO QUEDA ESTA PRENDA EN CUOTAS?</strong></div>
-            <button type="button" (click)="productInstallmentsOpen.set(!productInstallmentsOpen())" [attr.aria-expanded]="productInstallmentsOpen()"> {{productInstallmentsOpen()?'OCULTAR −':'CALCULAR ↗'}} </button>
-          </div>
-          <p>Los porcentajes de esta demostración son ejemplos, no son ofertas de Payway.</p>
-          @if (productInstallmentsOpen()) {
-            <div class="product-financing-plans">
-              @for (plan of installmentPlans; track plan.count) {
-                <button type="button" [class.active]="productInstallmentCount()===plan.count" (click)="productInstallmentCount.set(plan.count)">
-                  {{plan.count === 1 ? '1 pago' : plan.count+' cuotas'}}
-                </button>
-              }
-            </div>
-            <div class="product-financing-result">
-              <strong>{{productInstallments().installments}} {{productInstallments().installments===1?'pago':'cuotas'}} de {{currency(productInstallments().perInstallment)}}</strong>
-              <small>{{productInstallments().noInterest?'Sin recargo (ejemplo)':'Recargo ilustrativo: +'+productInstallments().surchargePercent+'%'}}</small>
-              <span>Precio final de la prenda: <b>{{currency(productInstallments().financedTotal)}}</b></span>
-              @if (productInstallments().finalInstallment !== productInstallments().perInstallment) {
-                <span>Última cuota ajustada por redondeo: {{currency(productInstallments().finalInstallment)}}</span>
-              }
-            </div>
-          }
+          <div class="financing-head"><div><span class="financing-tag">MEDIOS DE PAGO</span><strong>Tarjeta de crédito o débito a través de Payway</strong></div></div>
+          <p>Por ahora la integración solicita un pago. No se anuncian cuotas ni intereses que Payway no haya confirmado para el comercio.</p>
         </div>
         @if (product.colors.length) {
           <div class="detail-choice-head"><strong>Color</strong><span>{{selectedColor()}}</span></div>
@@ -276,7 +257,7 @@
   <div class="checkout-screen">
     <div class="checkout-header container">
       <div class="checkout-mini-brand"><strong>GERÓNIMO</strong><span>DEPORTES</span></div>
-      <div class="secure-checkout">♧ &nbsp; CHECKOUT SEGURO · VISTA PREVIA</div>
+      <div class="secure-checkout">♧ &nbsp; DATOS PROTEGIDOS · PAYWAY</div>
       <button type="button" (click)="closeCheckout()" aria-label="Cerrar checkout">×</button>
     </div>
     <div class="container checkout-layout">
@@ -308,64 +289,28 @@
                 <label>Código postal <input [(ngModel)]="buyer.zip" placeholder="CP"></label>
               </div>
             }
-            <p class="delivery-disclaimer">Este prototipo no calcula el costo de envío ni reserva stock.</p>
+            <p class="delivery-disclaimer">El costo de envío se coordina con el comercio. El total del checkout no incluye envío.</p>
           </section>
           @if (error()) { <p class="form-error" role="alert">{{error()}}</p> }
           <button type="button" class="checkout-next" (click)="nextCheckoutStep()">CONTINUAR AL PAGO <span>→</span></button>
         } @else {
           <section class="checkout-panel">
-            <div class="panel-heading"><span>02</span><div><h3>SELECCIONÁ TU MEDIO DE PAGO</h3><p>Así aparecerá la selección antes de ir a Payway.</p></div></div>
+            <div class="panel-heading"><span>02</span><div><h3>PAGO CON TARJETA</h3><p>La operación se realiza en la plataforma segura de Payway.</p></div></div>
             <div class="payment-options">
-              <button type="button" [class.selected]="paymentMethod()==='credito'" (click)="setPaymentMethod('credito')"><span class="payment-symbol">▤</span><span><strong>Tarjeta de crédito</strong><small>Elegí el plan y consultá el total financiado</small></span><span class="radio"></span></button>
-              <button type="button" [class.selected]="paymentMethod()==='debito'" (click)="setPaymentMethod('debito')"><span class="payment-symbol">▤</span><span><strong>Tarjeta de débito</strong><small>En un pago por el total de los productos</small></span><span class="radio"></span></button>
+              <div class="payment-option-real"><span class="payment-symbol">▤</span><span><strong>Tarjeta de crédito o débito</strong><small>Payway permite ingresar los datos de la tarjeta de forma segura.</small></span><span class="radio"></span></div>
             </div>
             <div class="installments-warning" role="note">
-              <strong>VISTA PREVIA · TASAS Y CUOTAS ILUSTRATIVAS</strong>
-              <p>Los planes que aparecen a continuación son ejemplos de diseño, NO promociones vigentes ni cuotas habilitadas del comercio. La cantidad real, las tasas y los beneficios dependen de Payway, el banco y la tarjeta.</p>
+              <strong>CONDICIONES DE CUOTAS</strong>
+              <p>Actualmente nuestra integración envía el pago en una cuota. No mostramos planes, tasas ni financiación sin confirmar la habilitación real de Payway. No ingreses datos bancarios en esta página.</p>
             </div>
-            <div class="installment-panel">
-              <div class="installment-heading">
-                <strong>{{paymentMethod()==='credito'?'ELEGÍ UN PLAN DE CUOTAS':'PAGO CON DÉBITO'}}</strong>
-                <span>{{paymentMethod()==='credito'?'SIMULACIÓN':'1 PAGO'}}</span>
-              </div>
-              @if (paymentMethod() === 'credito') {
-                <div class="installment-options" role="radiogroup" aria-label="Planes de cuotas de demostración">
-                  @for (plan of availableInstallmentPlans(); track plan.count) {
-                    <button type="button" role="radio" [attr.aria-checked]="selectedInstallments()===plan.count" [class.selected]="selectedInstallments()===plan.count" (click)="selectInstallments(plan.count)">
-                      <span class="installment-radio"></span>
-                      <span class="installment-option-desc">
-                        <strong>{{plan.count === 1 ? '1 pago' : plan.count + ' cuotas'}}</strong>
-                        <small [class.no-interest]="plan.surchargePercent===0">{{plan.surchargePercent===0 ? 'SIN RECARGO · EJEMPLO' : '+'+plan.surchargePercent+'% DE RECARGO ILUSTRATIVO'}}</small>
-                      </span>
-                      <span class="installment-option-price">
-                        <b>{{currency(quoteFor(store.subtotal(),plan).perInstallment)}}</b>
-                        <small>{{plan.count === 1?'total':'por cuota'}}</small>
-                      </span>
-                    </button>
-                  }
-                </div>
-              } @else {
-                <p class="installment-debit-explain">La tarjeta de débito se presenta como pago único. Los planes en cuotas se consultan exclusivamente para tarjetas de crédito.</p>
-              }
-              <div class="installment-breakdown" aria-live="polite">
-                <h4>DETALLE DE TU COMPRA</h4>
-                <div><span>Precio de productos</span><strong>{{currency(checkoutInstallments().cashPrice)}}</strong></div>
-                <div><span>Recargo de financiación ({{checkoutInstallments().surchargePercent}}% ilustrativo)</span><strong>{{currency(checkoutInstallments().surcharge)}}</strong></div>
-                <div class="breakdown-financed"><span>Total financiado</span><strong>{{currency(checkoutInstallments().financedTotal)}}</strong></div>
-                <div class="breakdown-installments"><span>Pagás {{checkoutInstallments().installments}} {{checkoutInstallments().installments===1?'vez':'veces'}} de</span><strong>{{currency(checkoutInstallments().perInstallment)}}</strong></div>
-                @if (checkoutInstallments().perInstallment !== checkoutInstallments().finalInstallment) {
-                  <p>La última cuota es {{currency(checkoutInstallments().finalInstallment)}} por redondeo de centavos.</p>
-                }
-              </div>
-              <p class="installment-disclosure">Antes de vender con financiación real se deben cargar las opciones autorizadas, validar el costo financiero total (CFT/TEA, cuando corresponda) y asegurar que Payway cobre exactamente el importe informado.</p>
-            </div>
-            <div class="payment-security">♧ &nbsp; Gerónimo no almacena datos de tarjetas. En la tienda final, el pago se completa en Payway.</div>
+            <div class="payment-security">♧ &nbsp; Gerónimo Deportes no almacena los datos de tu tarjeta. El pago se completa en Payway.</div>
           </section>
-          @if (demoNotice()) {
-            <div class="demo-confirmation" role="status"><strong>✓ Así se verá el detalle antes de pagar.</strong><p>Plan ilustrativo: {{checkoutInstallments().installments}} {{checkoutInstallments().installments===1?'pago':'cuotas'}} de {{currency(checkoutInstallments().perInstallment)}}. Total de ejemplo {{currency(checkoutInstallments().financedTotal)}}. Todavía no generamos operaciones, no validamos promociones reales y no descontamos stock.</p><button type="button" (click)="closeCheckout();openCart()">VOLVER A MI CARRITO ↗</button></div>
+          @if(error()){<p class="form-error" role="alert">{{error()}}</p>}
+          @if(paymentEnabled()){
+            <button type="button" class="checkout-next" [disabled]="processingPayment()" (click)="payWithPayway()">{{processingPayment()?'GENERANDO PAGO SEGURO…':'IR A PAGAR CON PAYWAY'}} <span>↗</span></button>
           } @else {
-            <button type="button" class="checkout-next" (click)="previewPayment()">IR A PAYWAY <span>↗</span></button>
-            <p class="payment-demo">MODO DEMO · EL BOTÓN NO GENERA COBROS REALES</p>
+            <p class="form-error" role="status">El cobro con tarjeta todavía no está habilitado en este entorno. No se generó ningún pago. Para una compra, contactá al comercio.</p>
+            <a class="checkout-next" target="_blank" rel="noopener" href="https://wa.me/5492475481901">CONSULTAR POR WHATSAPP <span>↗</span></a>
           }
         }
       </div>
@@ -382,14 +327,6 @@
         </div>
         <div class="order-totals"><div><span>Subtotal</span><strong>{{currency(store.subtotal())}}</strong></div><div><span>Entrega</span><span>A coordinar</span></div></div>
         <div class="order-final"><span>TOTAL PRODUCTOS</span><strong>{{currency(store.subtotal())}}</strong></div>
-        @if (checkoutStep() === 2) {
-          <div class="order-financed-summary">
-            <span>FINANCIACIÓN ILUSTRATIVA</span>
-            <div><span>{{checkoutInstallments().installments}} {{checkoutInstallments().installments===1?'pago':'cuotas'}} de</span><b>{{currency(checkoutInstallments().perInstallment)}}</b></div>
-            <div><span>Recargo ejemplo</span><b>{{currency(checkoutInstallments().surcharge)}}</b></div>
-            <div class="order-financed-total"><span>Total con financiación</span><strong>{{currency(checkoutInstallments().financedTotal)}}</strong></div>
-          </div>
-        }
         <p>La entrega puede tener un costo adicional que se coordinará con el comercio.</p>
         <button type="button" (click)="goBackToCart()">← EDITAR CARRITO</button>
       </aside>
