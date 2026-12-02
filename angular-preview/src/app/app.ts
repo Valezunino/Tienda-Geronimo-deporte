@@ -1,0 +1,311 @@
+import { CommonModule } from '@angular/common';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { StoreProduct, StoreService, Variant } from './store.service';
+import { AdminPanel } from './admin-panel';
+
+type Category = 'Todo' | 'Hombre' | 'Mujer' | 'Calzado' | 'Accesorios' | 'Ofertas';
+type Delivery = 'retiro' | 'coordinar';
+type GallerySlide = {url:string;color:string};
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [CommonModule, FormsModule, AdminPanel],
+  templateUrl: './app.html'
+})
+export class App {
+  readonly isAdminRoute = location.pathname.startsWith('/admin');
+  readonly store = inject(StoreService);
+  private readonly http = inject(HttpClient);
+  readonly paymentEnabled = signal(false);
+  readonly processingPayment = signal(false);
+  readonly paymentStatus = signal('');
+  readonly paymentOrderId = signal('');
+  readonly isPublicDomain = location.hostname === 'tienda-geronimo-deporte.vercel.app';
+  constructor() {
+    this.http.get<{enabled:boolean,mode:string}>('/api/checkout').subscribe({
+      next: data => this.paymentEnabled.set(data.enabled===true && (data.mode==='live'||data.mode==='pilot_real') && this.isPublicDomain),
+      error: () => this.paymentEnabled.set(false)
+    });
+    const params = new URLSearchParams(location.search);
+    const order = params.get('order');
+    const returned = params.get('payway');
+    if (returned === 'cancelado') this.paymentStatus.set('El pago fue cancelado. Tu carrito sigue disponible.');
+    else if (returned && order && /^[0-9a-f-]{36}$/i.test(order)) {
+      this.paymentOrderId.set(order);
+      this.paymentStatus.set('Estamos verificando el pago con Payway. No consideres confirmada la compra todavía.');
+      this.refreshPaymentStatus();
+    }
+  }
+  async refreshPaymentStatus(): Promise<void> {
+    const id=this.paymentOrderId();
+    if(!id)return;
+    try {
+      const result=await firstValueFrom(this.http.get<{status:string}>('/api/payment-status?order='+encodeURIComponent(id)));
+      if(result.status==='paid'){
+        this.paymentStatus.set('¡Pago confirmado por Payway! Tu compra fue registrada.');
+        this.store.clear();
+        this.store.refresh();
+      } else if(result.status==='rejected'){
+        this.paymentStatus.set('Payway rechazó la operación. Tu carrito sigue disponible para volver a intentar.');
+      } else if(result.status==='paid_stock_review'){
+        this.paymentStatus.set('Pago recibido, pero tu pedido requiere revisión de disponibilidad. El comercio te contactará.');
+      } else this.paymentStatus.set('El pago todavía está pendiente de confirmación por Payway. Volvé a consultar el estado.');
+    } catch { this.paymentStatus.set('No pudimos consultar el estado del pago. Contactá al comercio con el número de pedido.'); }
+  }
+  readonly categories: Category[] = ['Todo', 'Hombre', 'Mujer', 'Calzado', 'Accesorios', 'Ofertas'];
+  readonly filter = signal<Category>('Todo');
+  readonly query = signal('');
+  readonly searchOpen = signal(false);
+  readonly searchOrigin = signal<'header'|'catalog'>('header');
+  readonly highlightedSearch = signal(-1);
+  readonly searchSuggestions = computed(() => {
+    const term=this.store.normalized(this.query().trim());
+    if(!term)return [];
+    return this.store.products().filter(product => this.store.normalized(
+      [product.name,product.description,product.category,...product.variants.map(v=>[v.modelCode,v.color,v.size].join(' '))].join(' ')
+    ).includes(term)).slice(0,7);
+  });
+  readonly cardIndex = signal<Record<string,number>>({});
+  private readonly slideCache = new WeakMap<StoreProduct, GallerySlide[]>();
+  cardSlides(product:StoreProduct):GallerySlide[] {
+    const cached=this.slideCache.get(product);
+    if(cached)return cached;
+    const slides:GallerySlide[]=[];
+    const colors=product.colors.length?product.colors:[''];
+    for(const color of colors) {
+      const variants=product.variants.filter(v=>this.store.normalized(v.color)===this.store.normalized(color));
+      const preferred=variants.slice().sort((a,b)=>b.gallery.length-a.gallery.length)[0];
+      const images=[...(preferred?.gallery||[]),preferred?.image||''].filter(Boolean);
+      const used=new Set<string>();
+      for(const url of images)if(!used.has(url)){slides.push({url,color});used.add(url)}
+    }
+    if(!slides.length&&product.image)slides.push({url:product.image,color:''});
+    this.slideCache.set(product,slides);
+    return slides;
+  }
+  cardSlide(product:StoreProduct):GallerySlide|undefined {
+    const slides=this.cardSlides(product);
+    return slides.length?slides[(this.cardIndex()[product.key]||0)%slides.length]:undefined;
+  }
+  cardSlideIndex(product:StoreProduct):number {
+    const length=this.cardSlides(product).length;
+    return length?(this.cardIndex()[product.key]||0)%length:0;
+  }
+  cycleCardPhoto(product:StoreProduct,delta:number):void {
+    const count=this.cardSlides(product).length;
+    if(count<2)return;
+    this.cardIndex.update(state=>({...state,[product.key]:((state[product.key]||0)+delta+count)%count}));
+  }
+  chooseCardColor(product:StoreProduct,color:string):void {
+    const idx=this.cardSlides(product).findIndex(s=>this.store.normalized(s.color)===this.store.normalized(color));
+    if(idx>=0)this.cardIndex.update(state=>({...state,[product.key]:idx}));
+  }
+  onSearchFocus(source:'header'|'catalog'):void {
+    this.searchOrigin.set(source);
+    this.searchOpen.set(Boolean(this.query().trim()));
+  }
+  chooseSearchSuggestion(product:StoreProduct):void {
+    this.searchOpen.set(false);
+    this.highlightedSearch.set(-1);
+    this.openProduct(product);
+  }
+  submitSearch():void {
+    const chosen=this.searchSuggestions()[this.highlightedSearch()];
+    if(chosen){this.chooseSearchSuggestion(chosen);return}
+    this.searchOpen.set(false);
+    this.highlightedSearch.set(-1);
+    this.scrollToCatalog();
+  }
+  searchKeys(event:KeyboardEvent):void {
+    const results=this.searchSuggestions();
+    if(event.key==='Escape'){this.searchOpen.set(false);this.highlightedSearch.set(-1);return}
+    if(event.key==='ArrowDown'&&results.length){event.preventDefault();this.searchOpen.set(true);this.highlightedSearch.update(i=>(i+1)%results.length)}
+    else if(event.key==='ArrowUp'&&results.length){event.preventDefault();this.searchOpen.set(true);this.highlightedSearch.update(i=>(i<=0?results.length-1:i-1))}
+    else if(event.key==='Enter'){event.preventDefault();this.submitSearch()}
+  }
+  @HostListener('document:click',['$event'])
+  closeSuggestionsOnOutside(event:MouseEvent):void{
+    const el=event.target as HTMLElement;
+    if(!el.closest('.search-area'))this.searchOpen.set(false);
+  }
+  readonly visibleCount = signal(12);
+  readonly mobileMenu = signal(false);
+  readonly cartOpen = signal(false);
+  readonly checkoutOpen = signal(false);
+  readonly checkoutStep = signal(1);
+  readonly productOpen = signal<StoreProduct | null>(null);
+  readonly selectedColor = signal('');
+  readonly selectedSize = signal('');
+  readonly imageIndex = signal(0);
+  readonly error = signal('');
+  buyer = { name: '', email: '', phone: '', address: '', city: '', zip: '' };
+  readonly delivery = signal<Delivery>('retiro');
+  readonly filteredProducts = computed(() => {
+    const selected = this.filter();
+    const query = this.store.normalized(this.query().trim());
+    return this.store.products().filter(product => {
+      const categoryText = this.store.normalized(product.category);
+      const catalogText = this.store.normalized([product.name, product.description, product.category,
+        ...product.variants.map(v => [v.color, v.size, v.modelCode].join(' '))].join(' '));
+      const matchingCategory = selected === 'Todo'
+        || (selected === 'Ofertas' && product.variants.some(v => v.offer > 0))
+        || (selected === 'Hombre' && categoryText.includes('hombre'))
+        || (selected === 'Mujer' && categoryText.includes('mujer'))
+        || (selected === 'Calzado' && /(calzado|zapatilla|botin|botín|tenis)/i.test(product.category + ' ' + product.name + ' ' + product.description))
+        || (selected === 'Accesorios' && /(accesorios|mochila|bolso|gorra|media)/i.test(product.category + ' ' + product.name + ' ' + product.description));
+      return matchingCategory && (!query || catalogText.includes(query));
+    });
+  });
+  readonly selectedVariant = computed<Variant | null>(() => {
+    const product = this.productOpen();
+    if (!product) return null;
+    const variants = product.variants.filter(v => !this.selectedColor() || v.color === this.selectedColor());
+    return variants.find(v => v.size === this.selectedSize() && v.stock > 0)
+      || variants.find(v => v.size === this.selectedSize())
+      || variants.find(v => v.stock > 0)
+      || variants[0] || null;
+  });
+  readonly productImages = computed(() => {
+    const product = this.productOpen();
+    if (!product) return [];
+    const variants = product.variants.filter(v=>this.store.normalized(v.color)===this.store.normalized(this.selectedColor()));
+    const relevant = variants.slice().sort((a,b)=>b.gallery.length-a.gallery.length)[0] || product.variants[0];
+    return relevant?.gallery?.length ? relevant.gallery : relevant?.image ? [relevant.image] : [];
+  });
+  readonly currentImage = computed(() => this.productImages()[this.imageIndex()] || this.productOpen()?.image || '');
+
+
+  selectCategory(category: Category): void {
+    this.filter.set(category);
+    this.visibleCount.set(12);
+    this.mobileMenu.set(false);
+    this.scrollToCatalog();
+  }
+  scrollToCatalog(): void {
+    setTimeout(() => document.getElementById('coleccion')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+  }
+  onSearch(term: string): void {
+    this.query.set(term);
+    this.filter.set('Todo');
+    this.visibleCount.set(12);
+    this.highlightedSearch.set(-1);
+    this.searchOpen.set(Boolean(term.trim()));
+  }
+  openProduct(product: StoreProduct): void {
+    this.productOpen.set(product);
+    const preferred = product.variants.find(v => v.stock > 0) || product.variants[0];
+    const displayedColor=this.cardSlide(product)?.color;
+    const preferredColor=displayedColor ? product.variants.find(v=>this.store.normalized(v.color)===this.store.normalized(displayedColor)&&v.stock>0) : undefined;
+    this.selectedColor.set(preferredColor?.color || preferred?.color || product.colors[0] || '');
+    this.selectedSize.set(preferredColor?.size || preferred?.size || '');
+    this.imageIndex.set(0);
+    this.mobileMenu.set(false);
+  }
+  changeColor(color: string): void {
+    this.selectedColor.set(color);
+    const product = this.productOpen();
+    const options = product?.variants.filter(v => v.color === color) || [];
+    const first = options.find(v => v.stock > 0) || options[0];
+    this.selectedSize.set(first?.size || '');
+    this.imageIndex.set(0);
+  }
+  changeSize(size: string): void { this.selectedSize.set(size); }
+  cycleProductColor(delta:number):void {
+    const colors=this.productOpen()?.colors||[];
+    if(colors.length<2)return;
+    const current=colors.findIndex(c=>this.store.normalized(c)===this.store.normalized(this.selectedColor()));
+    this.changeColor(colors[((current<0?0:current)+delta+colors.length)%colors.length]);
+  }
+  variantsForColor(): Variant[] {
+    const product = this.productOpen();
+    return product?.variants.filter(v => !this.selectedColor() || v.color === this.selectedColor()) || [];
+  }
+  selectProductImage(index:number):void { if(index>=0&&index<this.productImages().length)this.imageIndex.set(index); }
+  stepImage(delta: number): void {
+    const len = this.productImages().length;
+    if (len) this.imageIndex.set((this.imageIndex() + delta + len) % len);
+  }
+  addSelected(): void {
+    const variant = this.selectedVariant();
+    if (!variant) return;
+    if (this.store.add(variant)) {
+      this.productOpen.set(null);
+      this.cartOpen.set(true);
+    }
+  }
+  buyFromCard(product: StoreProduct): void { this.openProduct(product); }
+  openCart(): void { this.productOpen.set(null); this.checkoutOpen.set(false); this.cartOpen.set(true); }
+  closeCart(): void { this.cartOpen.set(false); }
+  openCheckout(): void {
+    if (!this.store.cartItems().length) { this.store.notify('Tu carrito está vacío.'); return; }
+    if (this.store.cartItems().some(item => item.qty > item.variant.stock)) {
+      this.store.notify('Revisá el stock antes de continuar.'); return;
+    }
+    this.cartOpen.set(false);
+    this.checkoutOpen.set(true);
+    this.checkoutStep.set(1);
+    this.error.set('');
+  }
+  closeCheckout(): void { this.checkoutOpen.set(false); }
+  goBackToCart(): void { this.checkoutOpen.set(false); this.cartOpen.set(true); this.checkoutStep.set(1); }
+  nextCheckoutStep(): void {
+    const b = this.buyer;
+    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim());
+    if (b.name.trim().length < 3 || !validEmail || b.phone.replace(/\D/g, '').length < 8) {
+      this.error.set('Completá tu nombre, un correo válido y un WhatsApp con código de área.');
+      return;
+    }
+    if (this.delivery() === 'coordinar' && (!b.address.trim() || !b.city.trim())) {
+      this.error.set('Completá tu dirección y localidad para coordinar el envío.');
+      return;
+    }
+    this.error.set('');
+    this.checkoutStep.set(2);
+  }
+  async payWithPayway(): Promise<void> {
+    if(!this.paymentEnabled()||!this.isPublicDomain){
+      this.error.set('Payway todavía no está habilitado en esta versión. No se generó ningún cobro.');
+      return;
+    }
+    if(this.processingPayment())return;
+    if(!this.store.cartItems().length){this.error.set('El carrito está vacío.');return}
+    const customer={name:this.buyer.name.trim(),email:this.buyer.email.trim(),phone:this.buyer.phone.trim()};
+    const items=this.store.cartItems().map(({variant,qty})=>({id:variant.id,qty}));
+    const delivery={method:this.delivery(),address:this.delivery()==='coordinar'?this.buyer.address.trim():'',
+      city:this.delivery()==='coordinar'?this.buyer.city.trim():'',zip:this.delivery()==='coordinar'?this.buyer.zip.trim():''};
+    this.processingPayment.set(true);
+    this.error.set('');
+    try {
+      const result=await firstValueFrom(this.http.post<{ok:boolean,mode:string,payment_url:string,order_id:string,total:number}>('/api/checkout',{items,customer,delivery}));
+      if(!result.ok || !['live','pilot_real'].includes(result.mode))throw new Error('Payway no devolvió una operación de producción válida.');
+      const url=new URL(result.payment_url);
+      if(url.protocol!=='https:'||!['live.decidir.com','ventasonline.payway.com.ar','checkout.payway.com.ar'].includes(url.hostname)
+         ||!/^\/web\/checkout\/[a-zA-Z0-9_-]{8,130}\/?$/.test(url.pathname)
+         ||url.username||url.password||url.search||url.hash)
+        throw new Error('El enlace seguro del pago no es válido.');
+      // El importe fue recalculado en Neon por el backend, no por el navegador.
+      this.paymentOrderId.set(result.order_id);
+      location.assign(url.href);
+    } catch(e:unknown) {
+      const error=e as {error?:{error?:string},message?:string};
+      this.error.set(error?.error?.error||error?.message||'No pudimos iniciar el pago. Intentá nuevamente.');
+      this.processingPayment.set(false);
+    }
+  }
+  closeAll(): void {
+    this.cartOpen.set(false);
+    this.checkoutOpen.set(false);
+    this.productOpen.set(null);
+    this.mobileMenu.set(false);
+  }
+  hasFavorite(key: string): boolean { return this.store.favorites().includes(key); }
+  currency(value: number): string { return this.store.format(value); }
+  productPrice(product: StoreProduct): number {
+    const cheapest = product.variants.filter(v => v.stock > 0).map(v => v.offer > 0 ? v.offer : v.price);
+    return cheapest.length ? Math.min(...cheapest) : (product.offer > 0 ? product.offer : product.price);
+  }
+}

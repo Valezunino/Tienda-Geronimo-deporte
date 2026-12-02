@@ -1,7 +1,7 @@
 const { randomUUID } = require('node:crypto');
 const { neon } = require('@neondatabase/serverless');
 const { identity } = require('./_auth');
-// Habilitación controlada: ningún cliente común verá cobros reales durante el piloto.
+// En modo piloto únicamente la sesión propietaria puede iniciar pagos reales; el importe siempre se recalcula en Neon.
 const live = () => process.env.VERCEL_ENV === 'production';
 const pilot = () => live() && process.env.PAYWAY_MODE === 'pilot';
 const publicLive = () => live() && process.env.PAYWAY_MODE === 'live';
@@ -42,6 +42,14 @@ module.exports = async function checkout(req,res) {
         buyerPhone=String(buyer.phone||'').trim().slice(0,30);
   if(buyerName.length<3||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)||buyerPhone.replace(/\D/g,'').length<8)
     return res.status(400).json({error:'Completá tu nombre, correo electrónico y WhatsApp para continuar.'});
+  const fulfillment=req.body?.delivery||{};
+  const deliveryMethod=String(fulfillment.method||'retiro').trim();
+  const deliveryAddress=String(fulfillment.address||'').trim().slice(0,240),
+        deliveryCity=String(fulfillment.city||'').trim().slice(0,120),
+        deliveryZip=String(fulfillment.zip||'').trim().slice(0,30);
+  if(!['retiro','coordinar'].includes(deliveryMethod)
+    ||(deliveryMethod==='coordinar'&&(!deliveryAddress||!deliveryCity)))
+    return res.status(400).json({error:'Completá los datos de entrega o seleccioná retiro a coordinar.'});
   const items=req.body?.items;
   if(!Array.isArray(items)||!items.length||items.length>20)
     return res.status(400).json({error:'Agregá de 1 a 20 artículos.'});
@@ -52,8 +60,6 @@ module.exports = async function checkout(req,res) {
       return res.status(400).json({error:'Revisá los talles y cantidades.'});
     selected.set(id,qty);
   }
-  if(pilot() && (selected.size!==2 || selected.get(449)!==1 || selected.get(450)!==1))
-    return res.status(400).json({error:'El piloto real permite exactamente una Remera Dri S y una M ($2 en total).'});
   try{
     const sql=neon(process.env.DATABASE_URL);
     const rows=await run(sql,
@@ -74,14 +80,12 @@ module.exports = async function checkout(req,res) {
       detail.push({id:Number(p.id),name:p.name,size:p.sizes||'',color:p.colors||'',qty,unitCents});
     }
     if(!Number.isSafeInteger(cents)||cents<1||cents>99999999999)return res.status(400).json({error:'Total inválido.'});
-    if(pilot() && (cents!==200 || !detail.every(p=>p.name.toLowerCase().trim()==='remera dri' && p.color.toLowerCase().trim()==='negro' && ['S','M'].includes(p.size))))
-      return res.status(409).json({error:'El precio o las variantes de la prueba cambiaron. No se puede iniciar un pago real.'});
     const id=randomUUID();
-    await run(sql,"INSERT INTO online_payway_orders(id,status,total_cents,items,payway_environment,buyer_name,buyer_email,buyer_phone) VALUES($1,'initiated',$2,$3::jsonb,$4,$5,$6,$7)",
-      [id,cents,JSON.stringify(detail),publicLive()?'live':config.mode,buyerName,buyerEmail,buyerPhone]);
+    await run(sql,"INSERT INTO online_payway_orders(id,status,total_cents,items,payway_environment,buyer_name,buyer_email,buyer_phone,delivery_method,delivery_address,delivery_city,delivery_zip) VALUES($1,'initiated',$2,$3::jsonb,$4,$5,$6,$7,$8,$9,$10,$11)",
+      [id,cents,JSON.stringify(detail),publicLive()?'live':config.mode,buyerName,buyerEmail,buyerPhone,deliveryMethod,deliveryAddress,deliveryCity,deliveryZip]);
     const base=live()?'https://tienda-geronimo-deporte.vercel.app':'https://'+host;
     const payload={
-      origin_platform:'Web Geronimo Deportes',currency:'ARS',
+      origin_platform:'Web Geronimo Deportes',payment_description:'GD'+id.replace(/-/g,''),currency:'ARS',
       products:detail.map(p=>({id:p.id,value:p.unitCents/100,
         description:(p.name+' '+p.color+' '+p.size).trim().slice(0,120),quantity:p.qty})),
       total_price:cents/100,site:String(config.site),
@@ -100,7 +104,7 @@ module.exports = async function checkout(req,res) {
       data=await response.json();
     }catch{
       await run(sql,"UPDATE online_payway_orders SET status='gateway_error' WHERE id=$1",[id]);
-      return res.status(502).json({error:'No pudimos conectar con Payway de prueba.'});
+      return res.status(502).json({error:'No pudimos conectar con Payway. Intentá nuevamente.'});
     }
     const paymentId=String(data?.payment_id||data?.id||data?.payment?.id||data?.result?.payment_id||'');
     const operationId=String(data?.operation_id||'').slice(0,100);
@@ -130,6 +134,6 @@ module.exports = async function checkout(req,res) {
       [id,paymentId||paymentUrl,operationId]);
     return res.status(200).json({ok:true,mode:publicLive()?'live':config.mode,payment_url:paymentUrl,order_id:id,total:cents/100});
   }catch{
-    return res.status(500).json({error:'No pudimos preparar la compra de prueba.'});
+    return res.status(500).json({error:'No pudimos preparar la compra. Revisá los datos e intentá nuevamente.'});
   }
 };
