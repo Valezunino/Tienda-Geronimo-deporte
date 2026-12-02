@@ -1,7 +1,7 @@
 const { randomUUID } = require('node:crypto');
 const { neon } = require('@neondatabase/serverless');
 const { identity } = require('./_auth');
-// Habilitación controlada: ningún cliente común verá cobros reales durante el piloto.
+// En modo piloto únicamente la sesión propietaria puede iniciar pagos reales; el importe siempre se recalcula en Neon.
 const live = () => process.env.VERCEL_ENV === 'production';
 const pilot = () => live() && process.env.PAYWAY_MODE === 'pilot';
 const publicLive = () => live() && process.env.PAYWAY_MODE === 'live';
@@ -60,8 +60,6 @@ module.exports = async function checkout(req,res) {
       return res.status(400).json({error:'Revisá los talles y cantidades.'});
     selected.set(id,qty);
   }
-  if(pilot() && (selected.size!==2 || selected.get(449)!==1 || selected.get(450)!==1))
-    return res.status(400).json({error:'El piloto real permite exactamente una Remera Dri S y una M ($2 en total).'});
   try{
     const sql=neon(process.env.DATABASE_URL);
     const rows=await run(sql,
@@ -82,8 +80,6 @@ module.exports = async function checkout(req,res) {
       detail.push({id:Number(p.id),name:p.name,size:p.sizes||'',color:p.colors||'',qty,unitCents});
     }
     if(!Number.isSafeInteger(cents)||cents<1||cents>99999999999)return res.status(400).json({error:'Total inválido.'});
-    if(pilot() && (cents!==200 || !detail.every(p=>p.name.toLowerCase().trim()==='remera dri' && p.color.toLowerCase().trim()==='negro' && ['S','M'].includes(p.size))))
-      return res.status(409).json({error:'El precio o las variantes de la prueba cambiaron. No se puede iniciar un pago real.'});
     const id=randomUUID();
     await run(sql,"INSERT INTO online_payway_orders(id,status,total_cents,items,payway_environment,buyer_name,buyer_email,buyer_phone,delivery_method,delivery_address,delivery_city,delivery_zip) VALUES($1,'initiated',$2,$3::jsonb,$4,$5,$6,$7,$8,$9,$10,$11)",
       [id,cents,JSON.stringify(detail),publicLive()?'live':config.mode,buyerName,buyerEmail,buyerPhone,deliveryMethod,deliveryAddress,deliveryCity,deliveryZip]);
