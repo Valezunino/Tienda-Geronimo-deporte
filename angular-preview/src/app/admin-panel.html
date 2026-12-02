@@ -2,7 +2,7 @@
   <header class="admin-header">
     <a class="admin-brand" href="/"><strong>G<span>.</span> GERÓNIMO</strong><small>DEPORTES / PANEL ANGULAR</small></a>
     <div class="admin-header-right">
-      @if (demoMode) { <span class="admin-preview-label">VISTA PREVIA · SOLO LECTURA</span> }
+      @if (restrictedPreview) { <span class="admin-preview-label">REVISIÓN · SIN CAMBIOS</span> }
       @if(authenticated()){ <button class="admin-link" type="button" (click)="signOut()">Cerrar sesión ↗</button> }
       <a class="admin-link" href="/">Ir a la tienda ↗</a>
     </div>
@@ -13,14 +13,14 @@
       <span class="admin-eyebrow">GESTIÓN DE GERÓNIMO DEPORTES</span>
       <h1>BIENVENIDO<br><em>DE NUEVO.</em></h1>
       <p>Iniciá sesión con tu cuenta del panel administrativo. Angular reutiliza el sistema de autenticación existente: las contraseñas no se guardan en el navegador.</p>
-      @if(demoMode){<div class="admin-demo-warning">Estás en la demostración Angular. Las operaciones que modifican datos están deshabilitadas para proteger la tienda publicada.</div>}
+      @if(restrictedPreview){<div class="admin-demo-warning">Por seguridad, el acceso administrativo se realiza solo desde el dominio principal de Gerónimo Deportes. No ingreses tu contraseña en esta dirección de revisión.</div>}
       <form (ngSubmit)="signIn()" class="admin-login-form">
         <label>Correo electrónico<input type="email" autocomplete="username" [(ngModel)]="login.email" name="email" required placeholder="usuario@geronimo.com"></label>
         <label>Contraseña<input type="password" autocomplete="current-password" [(ngModel)]="login.password" name="password" required></label>
         @if(error()){<p role="alert" class="admin-error">{{error()}}</p>}
         <button type="submit" [disabled]="busy()">{{busy()?'Verificando…':'ENTRAR AL PANEL →'}}</button>
       </form>
-      <p class="admin-login-note">El panel antiguo continúa disponible en la página publicada hasta completar la migración.</p>
+      <p class="admin-login-note">Accedé al panel únicamente desde el dominio principal de Gerónimo Deportes.</p>
     </main>
   } @else {
     <div class="admin-layout">
@@ -43,7 +43,7 @@
           <div><span class="admin-eyebrow">GERÓNIMO / ADMINISTRACIÓN</span><h1>{{sectionTitle[section()]}}</h1><p>Administrá el negocio desde una interfaz más clara y organizada.</p></div>
           <button type="button" class="admin-refresh" (click)="changeSection(section())">↻ Actualizar</button>
         </div>
-        @if(demoMode){<div class="admin-demo-warning">Vista previa conectada al catálogo actual. Podés revisar el diseño y consultar datos, pero no agregar, editar, eliminar ni registrar movimientos desde este enlace.</div>}
+        @if(restrictedPreview){<div class="admin-demo-warning">Los cambios administrativos están deshabilitados fuera del dominio principal de la tienda.</div>}
         @if(message()){<div class="admin-success" role="status">✓ {{message()}}</div>}
         @if(error()){<div class="admin-error" role="alert">{{error()}}</div>}
         @if(loading()){<p class="admin-loading">Cargando datos del panel…</p>}
@@ -68,7 +68,7 @@
               <div class="admin-table-wrap"><table><thead><tr><th>Producto</th><th>Código</th><th>Variante</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acción</th></tr></thead><tbody>
                 @for(p of displayProducts();track p.id){
                   <tr><td><div class="admin-product-cell">@if(p.image){<img [src]="p.image" alt="">}<b>{{p.name}}</b></div></td><td>{{p.code}}</td><td>{{p.colors}} · {{p.sizes}}</td><td>{{formatMoney(p.price)}}</td><td>{{p.stock}}</td><td>{{p.active?'Publicado':'Borrador'}}</td>
-                  <td><button type="button" class="admin-danger-link" [disabled]="demoMode||busy()" (click)="removeVariant(p)">Desactivar</button></td></tr>
+                  <td><button type="button" class="admin-danger-link" [disabled]="restrictedPreview||busy()" (click)="removeVariant(p)">Desactivar</button></td></tr>
                 }
               </tbody></table></div>
               <p class="admin-table-note">Mostrando hasta 120 variantes. Usá el buscador para filtrar.</p>
@@ -86,7 +86,7 @@
                 <label class="wide">Descripción<textarea name="description" [(ngModel)]="newProduct.description" rows="2" placeholder="Tela, modelo, uso y características"></textarea></label>
                 <label class="wide">Fotografías del producto<input type="file" accept="image/png,image/jpeg,image/webp" multiple (change)="uploadImages($event)" [disabled]="imageLoading()"></label>
                 @if(productImages.length){<div class="admin-image-previews wide">@for(image of productImages;track image){<img [src]="image" alt="Fotografía seleccionada">}</div>}
-                <div class="wide"><button class="admin-primary-btn" type="submit" [disabled]="demoMode||busy()||imageLoading()">GUARDAR PRODUCTO →</button></div>
+                <div class="wide"><button class="admin-primary-btn" type="submit" [disabled]="restrictedPreview||busy()||imageLoading()">GUARDAR PRODUCTO →</button></div>
               </form>
             </section>
           }
@@ -98,7 +98,7 @@
                 <label>Tipo<select name="movement" [(ngModel)]="stock.movement"><option value="entrada">Entrada</option><option value="salida">Salida</option></select></label>
                 <label>Cantidad<input name="quantity" [(ngModel)]="stock.quantity" type="number" min="1"></label>
                 <label class="wide">Motivo<input name="reason" [(ngModel)]="stock.reason" placeholder="Reposición, devolución, ajuste..."></label>
-                <div class="wide"><button type="submit" class="admin-primary-btn" [disabled]="demoMode||busy()">REGISTRAR MOVIMIENTO →</button></div>
+                <div class="wide"><button type="submit" class="admin-primary-btn" [disabled]="restrictedPreview||busy()">REGISTRAR MOVIMIENTO →</button></div>
               </form>
             </section>
             <section class="admin-panel-card">
@@ -119,7 +119,7 @@
                 <div class="admin-sale-add"><button type="button" (click)="addSaleItem()">+ Agregar a la venta</button></div>
               </div>
               @if(saleItems.length){<div class="admin-sale-lines">@for(item of saleItems;track item.productId){<div><span>{{item.name}} × {{item.quantity}}</span><button type="button" (click)="removeSaleItem(item.productId)">Quitar</button></div>}</div>}
-              <button class="admin-primary-btn" type="button" (click)="saveSale()" [disabled]="demoMode||busy()||!saleItems.length">CONFIRMAR VENTA →</button>
+              <button class="admin-primary-btn" type="button" (click)="saveSale()" [disabled]="restrictedPreview||busy()||!saleItems.length">CONFIRMAR VENTA →</button>
             </section>
             <section class="admin-panel-card"><div class="admin-card-head"><div><span class="admin-eyebrow">HISTORIAL</span><h2>Últimas ventas registradas</h2></div></div>
               <div class="admin-table-wrap"><table><thead><tr><th>Fecha</th><th>Venta</th><th>Cliente</th><th>Medio</th><th>Total</th></tr></thead><tbody>
@@ -135,12 +135,12 @@
                 <label>Precio promocional<input name="promoPrice" type="number" step="0.01" [(ngModel)]="promo.offerPrice"></label>
                 <label>Desde<input name="promoStart" type="datetime-local" [(ngModel)]="promo.startsAt"></label>
                 <label>Hasta<input name="promoEnd" type="datetime-local" [(ngModel)]="promo.endsAt"></label>
-                <div class="wide"><button type="submit" class="admin-primary-btn" [disabled]="demoMode||busy()">GUARDAR OFERTA →</button></div>
+                <div class="wide"><button type="submit" class="admin-primary-btn" [disabled]="restrictedPreview||busy()">GUARDAR OFERTA →</button></div>
               </form>
             </section>
             <section class="admin-panel-card"><div class="admin-card-head"><h2>Ofertas registradas</h2></div>
               <div class="admin-table-wrap"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Precio oferta</th><th>Hasta</th><th></th></tr></thead><tbody>
-                @for(p of promotions();track p.id){<tr><td>{{p.product_name}}</td><td>{{p.category}}</td><td>{{formatMoney(p.offer_price)}}</td><td>{{date(p.ends_at)}}</td><td><button class="admin-danger-link" type="button" [disabled]="demoMode||busy()" (click)="deletePromotion(p.id)">Eliminar</button></td></tr>}
+                @for(p of promotions();track p.id){<tr><td>{{p.product_name}}</td><td>{{p.category}}</td><td>{{formatMoney(p.offer_price)}}</td><td>{{date(p.ends_at)}}</td><td><button class="admin-danger-link" type="button" [disabled]="restrictedPreview||busy()" (click)="deletePromotion(p.id)">Eliminar</button></td></tr>}
               </tbody></table></div>
             </section>
           }
@@ -151,12 +151,12 @@
                 <label>Referencia<input name="sRef" [(ngModel)]="supplierDraft.reference" placeholder="OC-2026-001"></label>
                 <label>Nombre de planilla<input name="sFile" [(ngModel)]="supplierDraft.fileName"></label>
                 <label class="wide">Renglones del pedido<textarea name="sItems" rows="5" [(ngModel)]="supplierDraft.lines" placeholder="ABC123;Remera Dri;5;15000"></textarea></label>
-                <div class="wide"><button type="submit" class="admin-primary-btn" [disabled]="demoMode||busy()">GUARDAR PEDIDO →</button></div>
+                <div class="wide"><button type="submit" class="admin-primary-btn" [disabled]="restrictedPreview||busy()">GUARDAR PEDIDO →</button></div>
               </form>
             </section>
             <section class="admin-panel-card"><div class="admin-card-head"><h2>Historial de pedidos</h2></div>
               <div class="admin-table-wrap"><table><thead><tr><th>Fecha</th><th>Referencia</th><th>Proveedor</th><th>Ítems</th><th>Total</th><th></th></tr></thead><tbody>
-                @for(item of orders();track item.id){<tr><td>{{date(item.created_at)}}</td><td>{{item.reference}}</td><td>{{item.supplier_email}}</td><td>{{item.item_count}}</td><td>{{formatMoney(item.total)}}</td><td><button type="button" class="admin-danger-link" [disabled]="demoMode||busy()" (click)="deleteSupplierOrder(item.id)">Eliminar</button></td></tr>}
+                @for(item of orders();track item.id){<tr><td>{{date(item.created_at)}}</td><td>{{item.reference}}</td><td>{{item.supplier_email}}</td><td>{{item.item_count}}</td><td>{{formatMoney(item.total)}}</td><td><button type="button" class="admin-danger-link" [disabled]="restrictedPreview||busy()" (click)="deleteSupplierOrder(item.id)">Eliminar</button></td></tr>}
               </tbody></table></div>
             </section>
           }
@@ -178,7 +178,7 @@
           @if(section()==='usuarios'){
             <section class="admin-panel-card"><div class="admin-card-head"><div><span class="admin-eyebrow">ACCESOS</span><h2>Usuarios autorizados</h2></div></div>
               <div class="admin-table-wrap"><table><thead><tr><th>Correo</th><th>Rol</th><th>Estado</th><th></th></tr></thead><tbody>
-                @for(u of users();track u.id){<tr><td>{{u.email}}</td><td>{{u.role}}</td><td>{{u.active?'Activo':'Inactivo'}}</td><td><button type="button" class="admin-danger-link" [disabled]="demoMode||busy()" (click)="toggleUser(u)">{{u.active?'Desactivar':'Activar'}}</button></td></tr>}
+                @for(u of users();track u.id){<tr><td>{{u.email}}</td><td>{{u.role}}</td><td>{{u.active?'Activo':'Inactivo'}}</td><td><button type="button" class="admin-danger-link" [disabled]="restrictedPreview||busy()" (click)="toggleUser(u)">{{u.active?'Desactivar':'Activar'}}</button></td></tr>}
               </tbody></table></div>
             </section>
             <div class="admin-two-panels">
@@ -186,12 +186,12 @@
                 <form class="admin-stack-form" (ngSubmit)="saveUser()"><label>Correo<input type="email" [(ngModel)]="userDraft.email" name="uEmail"></label>
                   <label>Contraseña inicial<input type="password" [(ngModel)]="userDraft.password" name="uPass"></label>
                   <label>Rol<select name="uRole" [(ngModel)]="userDraft.roleId"><option [ngValue]="0">Elegir rol</option>@for(r of roles();track r.id){<option [ngValue]="r.id">{{r.name}}</option>}</select></label>
-                  <button type="submit" class="admin-primary-btn" [disabled]="demoMode||busy()">CREAR USUARIO →</button></form>
+                  <button type="submit" class="admin-primary-btn" [disabled]="restrictedPreview||busy()">CREAR USUARIO →</button></form>
               </section>
               <section class="admin-panel-card"><div class="admin-card-head"><h2>Crear rol</h2></div>
                 <form class="admin-stack-form" (ngSubmit)="saveRole()"><label>Nombre<input name="rName" [(ngModel)]="roleDraft.name"></label>
                   <label>Permisos (separados por coma)<textarea name="rPermissions" [(ngModel)]="roleDraft.permissions" rows="3" placeholder="products.view,stock.view,sales.view"></textarea></label>
-                  <button class="admin-primary-btn" type="submit" [disabled]="demoMode||busy()">CREAR ROL →</button>
+                  <button class="admin-primary-btn" type="submit" [disabled]="restrictedPreview||busy()">CREAR ROL →</button>
                 </form>
               </section>
             </div>
