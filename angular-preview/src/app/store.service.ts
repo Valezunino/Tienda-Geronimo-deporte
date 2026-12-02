@@ -71,10 +71,13 @@ export class StoreService {
   readonly cart = signal<CartLine[]>(this.readSavedCart());
   readonly favorites = signal<string[]>([]);
   readonly toast = signal('');
+  private toastTimer?: ReturnType<typeof setTimeout>;
   readonly products = computed<StoreProduct[]>(() => {
     const groups = new Map<string, Variant[]>();
     for (const row of this.records()) {
-      const key = [row.modelCode || row.name, row.name, row.description, row.category, row.price].join('|').toLocaleLowerCase();
+      // Un modelo puede tener descripciones ligeramente distintas por talle o color.
+      // No fragmentar la ficha del modelo por esas diferencias o se ocultan sus colores.
+      const key = [row.modelCode || (row.name + ' ' + row.description), row.name, row.category].join('|').toLocaleLowerCase();
       const existing = groups.get(key);
       if (existing) existing.push(row);
       else groups.set(key, [row]);
@@ -87,7 +90,7 @@ export class StoreService {
       return {
         key, name: first.name, category: first.category, description: first.description,
         price: first.price, offer: first.offer, image, variants, gallery,
-        colors: [...new Set(variants.map(v => v.color).filter(Boolean))],
+        colors: [...new Map(variants.filter(v => v.color.trim()).map(v => [normalize(v.color.trim()),v.color.trim()])).values()],
         available: variants.some(v => v.stock > 0),
       };
     });
@@ -154,7 +157,6 @@ export class StoreService {
     this.cart.update(lines => existing
       ? lines.map(line => line.id === variant.id ? { ...line, qty: next } : line)
       : [...lines, { id: variant.id, qty: quantity }]);
-    this.notify('Producto agregado al carrito');
     return true;
   }
   change(id: number, delta: number): void {
@@ -172,7 +174,9 @@ export class StoreService {
     this.favorites.update(keys => keys.includes(key) ? keys.filter(k => k !== key) : [...keys, key]);
   }
   notify(message: string): void {
+    if(this.toastTimer)clearTimeout(this.toastTimer);
     this.toast.set(message);
+    this.toastTimer=setTimeout(()=>this.toast.set(''),3200);
   }
   private readSavedCart(): CartLine[] {
     try {
