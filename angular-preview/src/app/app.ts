@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { StoreProduct, StoreService, Variant } from './store.service';
 import { DEMO_INSTALLMENT_PLANS, InstallmentPlan, installmentQuote } from './installments';
+import { AdminPanel } from './admin-panel';
 
 type Category = 'Todo' | 'Hombre' | 'Mujer' | 'Calzado' | 'Accesorios' | 'Ofertas';
 type Delivery = 'retiro' | 'coordinar';
@@ -10,10 +11,11 @@ type Delivery = 'retiro' | 'coordinar';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, AdminPanel],
   templateUrl: './app.html'
 })
 export class App {
+  readonly isAdminRoute = location.pathname.startsWith('/admin');
   readonly store = inject(StoreService);
   readonly categories: Category[] = ['Todo', 'Hombre', 'Mujer', 'Calzado', 'Accesorios', 'Ofertas'];
   readonly filter = signal<Category>('Todo');
