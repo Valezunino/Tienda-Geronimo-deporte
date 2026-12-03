@@ -79,7 +79,9 @@ export class App {
     for(const color of colors) {
       const variants=product.variants.filter(v=>this.store.normalized(v.color)===this.store.normalized(color));
       const preferred=variants.slice().sort((a,b)=>b.gallery.length-a.gallery.length)[0];
-      const images=[...(preferred?.gallery||[]),preferred?.image||''].filter(Boolean);
+      // La API ya entrega fotos únicas por contenido. No volver a sumar
+      // la foto principal con una URL diferente si ya está en la galería.
+      const images=(preferred?.gallery?.length?preferred.gallery:preferred?.image?[preferred.image]:[]).filter(Boolean);
       const used=new Set<string>();
       for(const url of images)if(!used.has(url)){slides.push({url,color});used.add(url)}
     }
