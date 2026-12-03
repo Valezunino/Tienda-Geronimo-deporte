@@ -10,6 +10,7 @@ type Category = 'Todo' | 'Hombre' | 'Mujer' | 'Calzado' | 'Accesorios' | 'Oferta
 type Delivery = 'retiro' | 'coordinar';
 type GallerySlide = {url:string;color:string};
 type ThreeFinancing = {available:boolean;percentage:number|null;tea:number|null;cft:number|null};
+type ThreeQuote = {enabled:boolean;percentage:number|null};
 
 @Component({
   selector: 'app-root',
@@ -23,10 +24,18 @@ export class App {
   private readonly http = inject(HttpClient);
   readonly paymentEnabled = signal(false);
   readonly threeFinancing = signal<ThreeFinancing>({available:false,percentage:null,tea:null,cft:null});
+  readonly threeQuote = signal<ThreeQuote>({enabled:false,percentage:null});
+  readonly canShowThree = computed(() => this.threeFinancing().available || this.threeQuote().enabled);
   readonly checkoutInstallments = signal<1|3>(1);
+  private threeRate():number|null {
+    const approved=this.threeFinancing();
+    if(approved.available && approved.percentage!==null)return approved.percentage;
+    const quote=this.threeQuote();
+    return quote.enabled?quote.percentage:null;
+  }
   readonly checkoutAmount = computed(() => {
-    if(this.checkoutInstallments()!==3||!this.threeFinancing().available) return this.store.subtotal();
-    const rate=this.threeFinancing().percentage ?? 0;
+    const rate=this.threeRate();
+    if(this.checkoutInstallments()!==3||rate===null) return this.store.subtotal();
     const cents=this.store.cartItems().reduce((sum,line)=>{
       const cashCents=Math.round((line.variant.offer>0?line.variant.offer:line.variant.price)*100);
       return sum+Math.round(cashCents*(100+rate)/100)*line.qty;
@@ -34,13 +43,13 @@ export class App {
     return cents/100;
   });
   selectCheckoutInstallments(count:1|3):void {
-    if(count===3&&!this.threeFinancing().available)return;
+    if(count===3&&!this.canShowThree())return;
     this.checkoutInstallments.set(count);
   }
   threeTotal(price:number):number|null {
-    const financing=this.threeFinancing();
-    if(!financing.available||financing.percentage===null)return null;
-    return Math.round(Math.round(price*100)*(100+financing.percentage)/100)/100;
+    const rate=this.threeRate();
+    if(rate===null)return null;
+    return Math.round(Math.round(price*100)*(100+rate)/100)/100;
   }
   threePayment(price:number):number|null {
     const total=this.threeTotal(price);
@@ -55,7 +64,7 @@ export class App {
   readonly paymentOrderId = signal('');
   readonly isPublicDomain = location.hostname === 'tienda-geronimo-deporte.vercel.app';
   constructor() {
-    this.http.get<{installments:number[],three:ThreeFinancing}>('/api/financing').subscribe({
+    this.http.get<{installments:number[],three:ThreeFinancing,quote?:ThreeQuote}>('/api/financing').subscribe({
       next:data=>{
         if(data?.three?.available===true &&
           Number.isFinite(data.three.percentage) &&
@@ -63,8 +72,16 @@ export class App {
           Number.isFinite(data.three.tea) &&
           (data.installments||[]).includes(3))this.threeFinancing.set(data.three);
         else this.threeFinancing.set({available:false,percentage:null,cft:null,tea:null});
+        const quote=data?.quote;
+        if(quote?.enabled===true && typeof quote.percentage==='number' &&
+          Number.isFinite(quote.percentage) && quote.percentage>=0 && quote.percentage<=100)
+          this.threeQuote.set(quote);
+        else this.threeQuote.set({enabled:false,percentage:null});
       },
-      error:()=>this.threeFinancing.set({available:false,percentage:null,cft:null,tea:null})
+      error:()=>{
+        this.threeFinancing.set({available:false,percentage:null,cft:null,tea:null});
+        this.threeQuote.set({enabled:false,percentage:null});
+      }
     });
     this.http.get<{enabled:boolean,mode:string}>('/api/checkout').subscribe({
       next: data => this.paymentEnabled.set(data.enabled===true && (data.mode==='live'||data.mode==='pilot_real') && this.isPublicDomain),
@@ -308,6 +325,43 @@ export class App {
     }
     this.error.set('');
     this.checkoutStep.set(2);
+  }
+  productThreeLink():string {
+    const product=this.productOpen();
+    const variant=this.selectedVariant();
+    if(!product)return 'https://wa.me/5492475481901';
+    const chosen=variant?(variant.offer>0?variant.offer:variant.price):this.productPrice(product);
+    const line=[
+      'Hola, quiero comprar en 3 cuotas y solicitar un link de pago de Payway.',
+      'Producto: '+product.name,
+      'Color: '+(variant?.color||'A elegir')+' · Talle: '+(variant?.size||'A elegir'),
+      'Precio de contado: '+this.currency(chosen),
+      this.threeTotal(chosen)!==null ? 'Total orientativo con el recargo del comercio: '+this.currency(this.threeTotal(chosen)!) : '',
+      '¿Me confirman las condiciones finales, el CFT y la disponibilidad del plan?'
+    ].filter(Boolean).join('\n');
+    return 'https://wa.me/5492475481901?text='+encodeURIComponent(line);
+  }
+  requestPaymentLink():void {
+    const count=this.checkoutInstallments();
+    const products=this.store.cartItems().map(line=>
+      '• '+line.product.name+' · '+(line.variant.color||'Color a elegir')+' · Talle '+(line.variant.size||'Único')+
+      ' · Cantidad '+line.qty+' · '+this.currency(line.total)).join('\n');
+    const estimate=count===3&&this.canShowThree()
+      ? 'Total orientativo con recargo: '+this.currency(this.checkoutAmount())
+      : 'Total de productos: '+this.currency(this.store.subtotal());
+    const lines=[
+      'Hola, quiero confirmar mi pedido en '+(count===3?'3 cuotas':'1 pago')+' y solicitar un link de pago de Payway.',
+      'Nombre: '+this.buyer.name.trim(),
+      'WhatsApp: '+this.buyer.phone.trim(),
+      'Email: '+this.buyer.email.trim(),
+      products,estimate,
+      this.delivery()==='coordinar'
+        ? 'Entrega a coordinar: '+[this.buyer.address.trim(),this.buyer.city.trim(),this.buyer.zip.trim()].filter(Boolean).join(', ')
+        : 'Entrega: retiro a coordinar',
+      count===3?'Por favor, confirmen el precio definitivo, CFT y condiciones de las 3 cuotas antes de cobrar.':'',
+      'No estoy realizando un pago desde la web; espero la confirmación y el link seguro.'
+    ].filter(Boolean).join('\n');
+    window.open('https://wa.me/5492475481901?text='+encodeURIComponent(lines),'_blank','noopener,noreferrer');
   }
   async payWithPayway(): Promise<void> {
     if(!this.paymentEnabled()||!this.isPublicDomain){

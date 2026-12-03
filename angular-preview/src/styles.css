@@ -551,6 +551,8 @@ button.selected .radio{border:5px solid #779e25}
 .credit-not-active{font-size:10px;font-weight:800;color:#81867f;white-space:nowrap}
 .credit-finance-disclosure{border-top:1px solid #e3e9d8;font-size:10px;line-height:1.7;padding:10px 0 2px;color:#58684a}
 .credit-finance-disclosure strong{display:block;color:#192b15;font-size:13px;line-height:1.5}
+.credit-finance-link{display:inline-flex;margin-top:7px;padding:10px 12px;border:1px solid #839d62;background:#f2f7e9;color:#283c20;font-size:10px;font-weight:800;text-decoration:none;justify-content:center;align-items:center;line-height:1.4;text-align:center;border-radius:5px}
+.credit-finance-link:hover,.credit-finance-link:focus-visible{background:#e3eed6}
 .detail-cash-price{display:flex;flex-direction:column;gap:7px;margin:18px 0 13px}
 .detail-cash-price strong{font-size:30px;line-height:1.1;font-weight:900}
 .detail-credit-options{margin:5px 0 19px;border-color:#cbd9ba}
