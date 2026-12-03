@@ -365,7 +365,25 @@
               <span><strong>Tarjeta de crédito o débito</strong><small>Serás redirigido a Payway para completar el pago.</small></span>
               <span class="payment-option-check" aria-hidden="true">✓</span>
             </div>
-            <p class="payment-conditions">Pago único. Las opciones en cuotas se mostrarán únicamente cuando Payway las confirme y estén habilitadas para el comercio.</p>
+            @if (installmentOptions().length > 1) {
+              <div class="verified-installments">
+                <div class="verified-installments-head">
+                  <strong>ELEGÍ CÓMO PAGAR</strong>
+                  <span>Tarjeta de crédito</span>
+                </div>
+                <div class="verified-installments-options" role="radiogroup" aria-label="Cantidad de cuotas">
+                  @for (count of installmentOptions(); track count) {
+                    <button type="button" role="radio" [attr.aria-checked]="selectedInstallments()===count" [class.selected]="selectedInstallments()===count" (click)="chooseInstallments(count)">
+                      <span class="verified-installments-radio"></span>
+                      <span>{{count === 1 ? 'Un pago' : count + ' cuotas'}}</span>
+                    </button>
+                  }
+                </div>
+                <p class="payment-conditions">La disponibilidad y las condiciones de financiación dependen de tu tarjeta y del plan habilitado por Payway. Revisá el interés, el importe de cada cuota y el total final antes de confirmar el pago.</p>
+              </div>
+            } @else {
+              <p class="payment-conditions">Pago único con tarjeta. Si Payway habilita otras opciones, aparecerán aquí con sus condiciones correspondientes.</p>
+            }
             <p class="payment-security">Tu tarjeta se ingresa directamente en Payway. No guardamos sus datos.</p>
           </section>
           @if(error()){<p class="form-error" role="alert">{{error()}}</p>}
