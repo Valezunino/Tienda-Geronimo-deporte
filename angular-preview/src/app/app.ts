@@ -21,14 +21,28 @@ export class App {
   readonly store = inject(StoreService);
   private readonly http = inject(HttpClient);
   readonly paymentEnabled = signal(false);
+  // No mostrar cuotas ni tasas que Payway no haya confirmado para el comercio.
+  readonly installmentOptions = signal<number[]>([1]);
+  readonly selectedInstallments = signal(1);
+  chooseInstallments(count:number):void {
+    if(this.installmentOptions().includes(count))this.selectedInstallments.set(count);
+  }
   readonly processingPayment = signal(false);
   readonly paymentStatus = signal('');
   readonly paymentOrderId = signal('');
   readonly isPublicDomain = location.hostname === 'tienda-geronimo-deporte.vercel.app';
   constructor() {
-    this.http.get<{enabled:boolean,mode:string}>('/api/checkout').subscribe({
-      next: data => this.paymentEnabled.set(data.enabled===true && (data.mode==='live'||data.mode==='pilot_real') && this.isPublicDomain),
-      error: () => this.paymentEnabled.set(false)
+    this.http.get<{enabled:boolean,mode:string,installmentOptions?:number[]}>('/api/checkout').subscribe({
+      next: data => {
+        this.paymentEnabled.set(data.enabled===true && (data.mode==='live'||data.mode==='pilot_real') && this.isPublicDomain);
+        const approved = Array.isArray(data.installmentOptions)
+          ? data.installmentOptions.filter(n=>[1,3,6,9].includes(n))
+          : [1];
+        const options = [...new Set([1,...approved])].sort((a,b)=>a-b);
+        this.installmentOptions.set(options);
+        if(!options.includes(this.selectedInstallments()))this.selectedInstallments.set(1);
+      },
+      error: () => {this.paymentEnabled.set(false);this.installmentOptions.set([1]);this.selectedInstallments.set(1);}
     });
     const params = new URLSearchParams(location.search);
     const order = params.get('order');
@@ -282,7 +296,7 @@ export class App {
     this.processingPayment.set(true);
     this.error.set('');
     try {
-      const result=await firstValueFrom(this.http.post<{ok:boolean,mode:string,payment_url:string,order_id:string,total:number}>('/api/checkout',{items,customer,delivery}));
+      const result=await firstValueFrom(this.http.post<{ok:boolean,mode:string,payment_url:string,order_id:string,total:number}>('/api/checkout',{items,customer,delivery,installments:this.selectedInstallments()}));
       if(!result.ok || !['live','pilot_real'].includes(result.mode))throw new Error('Payway no devolvió una operación de producción válida.');
       const url=new URL(result.payment_url);
       if(url.protocol!=='https:'||!['live.decidir.com','ventasonline.payway.com.ar','checkout.payway.com.ar'].includes(url.hostname)
