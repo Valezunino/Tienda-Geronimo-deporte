@@ -586,3 +586,8 @@ button.selected .radio{border:5px solid #779e25}
 .credit-finance-disclosure strong,.checkout-finance-disclosure strong{display:block;font-size:17px;line-height:1.4;font-weight:900;color:#243922}
 .checkout-finance-disclosure{padding:14px 15px;margin:13px 0;background:#f2f7ea;border:1px solid #d4e3c6;display:grid;gap:7px;color:#41513c;font-size:11px}
 .checkout-finance-disclosure p{margin:0;font-size:10px;line-height:1.5;color:#65765d}
+
+/* Catálogo minimalista: en la tarjeta solo figura el precio; la financiación se consulta al abrir la prenda. */
+.product-price-information{margin:10px 0 8px;display:block}
+.catalog-price{display:block;font-size:18px;line-height:1.3;font-weight:900;color:#1d271a}
+@media(max-width:650px){.catalog-price{font-size:16px}}
