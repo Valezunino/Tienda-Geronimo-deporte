@@ -1,6 +1,7 @@
 const { randomUUID } = require('node:crypto');
 const { neon } = require('@neondatabase/serverless');
 const { identity } = require('./_auth');
+const { availableInstallments, validateInstallments } = require('./_payway-installments');
 // En modo piloto únicamente la sesión propietaria puede iniciar pagos reales; el importe siempre se recalcula en Neon.
 const live = () => process.env.VERCEL_ENV === 'production';
 const pilot = () => live() && process.env.PAYWAY_MODE === 'pilot';
@@ -28,7 +29,7 @@ const run = (sql,statement,args=[]) => sql.query(statement,args);
 
 module.exports = async function checkout(req,res) {
   res.setHeader('Cache-Control','no-store');
-  if(req.method==='GET')return res.status(200).json({enabled:ready(req),mode:publicLive()?'live':(live()?'pilot_real':'sandbox')});
+  if(req.method==='GET')return res.status(200).json({enabled:ready(req),mode:publicLive()?'live':(live()?'pilot_real':'sandbox'),installmentOptions:availableInstallments()});
   if(req.method!=='POST')return res.status(405).json({error:'Método no permitido.'});
   if(!ready(req))return res.status(503).json({error:live()?'El pago con tarjeta todavía no está disponible. Podés consultar por WhatsApp.':'El checkout de prueba no está habilitado.'});
   const host=String(process.env.VERCEL_URL||'');
@@ -50,6 +51,8 @@ module.exports = async function checkout(req,res) {
   if(!['retiro','coordinar'].includes(deliveryMethod)
     ||(deliveryMethod==='coordinar'&&(!deliveryAddress||!deliveryCity)))
     return res.status(400).json({error:'Completá los datos de entrega o seleccioná retiro a coordinar.'});
+  const installmentCount=validateInstallments(req.body?.installments);
+  if(installmentCount===null)return res.status(400).json({error:'La cantidad de cuotas elegida no está habilitada para este comercio.'});
   const items=req.body?.items;
   if(!Array.isArray(items)||!items.length||items.length>20)
     return res.status(400).json({error:'Agregá de 1 a 20 artículos.'});
@@ -93,7 +96,7 @@ module.exports = async function checkout(req,res) {
       cancel_url:base+'/?payway=cancelado',
       notifications_url:base+'/api/payway-notify',
       template_id:Number(config.template),
-      installments:[1],plan_gobierno:false,auth_3ds:false,
+      installments:[installmentCount],plan_gobierno:false,auth_3ds:false,
       public_apikey:String(config.publicKey)
     };
     let response,data={};
