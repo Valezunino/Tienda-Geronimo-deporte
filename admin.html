@@ -156,9 +156,86 @@ document.querySelector('#promotionForm').addEventListener('submit',async e=>{
 });
 document.querySelector('#promotionList').addEventListener('click',async e=>{const button=e.target.closest('[data-delete-promotion]');if(!button)return;button.disabled=true;try{const r=await fetch('/api/admin/promotions?id='+encodeURIComponent(button.dataset.deletePromotion),{method:'DELETE'}),d=await r.json();if(!r.ok)throw Error(d.error);await loadPromotions()}catch(err){button.disabled=false;document.querySelector('#promotionStatus').textContent=err.message;document.querySelector('#promotionStatus').classList.remove('hidden')}});
 
+
+/* Precio de contado intacto. Los porcentajes únicamente se guardan para
+   planes de financiación de 3/6/9 cuotas y requieren homologación Payway. */
+const financingNav=document.createElement('div');
+financingNav.className='side-link';
+financingNav.textContent='▤  Precios y financiación';
+financingNav.dataset.view='financing';
+document.querySelector('#panel .side').append(financingNav);
+menuItems.push(financingNav);
+const financingView=document.createElement('section');
+financingView.className='import-card';
+financingView.innerHTML=[
+ '<p>TIENDA / MEDIOS DE PAGO</p>',
+ '<h2>Precios y financiación</h2>',
+ '<p>El precio que cargaste en cada prenda es el valor de contado. Efectivo, débito y crédito en un pago mantienen ese mismo precio.</p>',
+ '<div style="padding:15px;border:1px solid #dbe5d3;background:#f6faf3;border-radius:9px;margin:17px 0">',
+ '<strong>Precio de contado y tarjeta en 1 pago: sin recargo</strong>',
+ '<p style="font-size:12px;margin:7px 0 0">Podés preparar un porcentaje para compras financiadas en 3, 6 o 9 cuotas. Las condiciones reales deben coincidir con los planes habilitados por Payway.</p>',
+ '</div>',
+ '<div id="financingGatewayStatus" style="padding:13px;border:1px solid #f0dfb9;background:#fffbef;color:#79552b;border-radius:9px;font-size:12px;margin-bottom:16px">Estos valores todavía no afectan los cobros reales.</div>',
+ '<form id="financingForm">',
+ '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:13px">',
+ ...[3,6,9].map(count=>'<div style="border:1px solid #e0e5ea;border-radius:10px;padding:15px"><div class="field"><label for="financingPercent'+count+'"><strong>'+count+' CUOTAS</strong> · Recargo por financiación (%)</label><input id="financingPercent'+count+'" type="number" min="0" max="100" step="0.01" value="0" required></div><label style="font-size:12px;display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="financingEnabled'+count+'" style="width:18px;height:18px"> Preparar este plan</label></div>'),
+ '</div>',
+ '<div class="field" style="margin:18px 0 10px"><label for="financingAllPercent">Aplicar el mismo porcentaje a los tres planes (opcional)</label><div style="display:flex;gap:9px;flex-wrap:wrap"><input id="financingAllPercent" type="number" min="0" max="100" step="0.01" placeholder="Porcentaje" style="flex:1;min-width:130px"><button type="button" id="financingApplyAll" style="padding:10px 15px;border:1px solid #c8d2c3;border-radius:7px;background:#fff;font-weight:700">Aplicar a los tres</button></div></div>',
+ '<button type="submit" id="financingSave" class="blue">Guardar porcentajes</button>',
+ '<div id="financingStatus" class="status hidden" role="status" style="margin-top:12px"></div>',
+ '</form>',
+ '<p style="margin-top:20px;font-size:12px;color:#6a7380">Importante: guardar un porcentaje no activa las cuotas ni garantiza que el banco cobre ese mismo interés. Antes de publicarlas debemos verificar con Payway las tasas, el costo financiero total y que el importe autorizado coincida exactamente con el informado.</p>'
+].join('');
+mainPanel.append(financingView);
+financingView.style.display='none';
+async function loadFinancing(){
+ const status=document.querySelector('#financingStatus');
+ try{
+  const response=await fetch('/api/admin/financing',{cache:'no-store'});
+  const body=await response.json();
+  if(!response.ok)throw Error(body.error||'No se pudo cargar la financiación.');
+  for(const plan of body.plans||[]){
+   const n=Number(plan.installments);
+   if(![3,6,9].includes(n))continue;
+   document.querySelector('#financingPercent'+n).value=Number(plan.percentage||0);
+   document.querySelector('#financingEnabled'+n).checked=plan.enabled===true;
+  }
+  document.querySelector('#financingGatewayStatus').textContent=
+   'Configuración administrativa: los porcentajes se guardan de manera segura. Todavía no se aplican a Payway ni al precio de contado.';
+  status.classList.add('hidden');
+ }catch(error){message(status,error.message,true)}
+}
+document.querySelector('#financingApplyAll').addEventListener('click',()=>{
+ const value=document.querySelector('#financingAllPercent').value;
+ if(value===''||!Number.isFinite(Number(value))||Number(value)<0||Number(value)>100){
+  message(document.querySelector('#financingStatus'),'Ingresá un porcentaje válido entre 0 y 100.',true);return;
+ }
+ for(const count of [3,6,9])document.querySelector('#financingPercent'+count).value=value;
+});
+document.querySelector('#financingForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+ const btn=document.querySelector('#financingSave'),status=document.querySelector('#financingStatus');
+ const plans=[3,6,9].map(installments=>({
+  installments,
+  percentage:Number(document.querySelector('#financingPercent'+installments).value),
+  enabled:document.querySelector('#financingEnabled'+installments).checked
+ }));
+ btn.disabled=true;
+ try{
+  const response=await fetch('/api/admin/financing',{
+   method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({plans})
+  });
+  const body=await response.json();
+  if(!response.ok)throw Error(body.error||'No se pudo guardar la financiación.');
+  message(status,'Porcentajes guardados. El precio de contado sigue igual. Los planes no están activos para los compradores hasta verificarlos con Payway.');
+ }catch(error){message(status,error.message,true)}
+ finally{btn.disabled=false}
+});
+
 function hasPermission(permission){const a=window.panelAccess||{};return a.role==='owner'||a.permissions?.includes('*')||a.permissions?.includes(permission)}
-function applyRoleAccess(){menuItems[0].style.display=hasPermission('products.view')?'block':'none';menuItems[1].style.display=hasPermission('products.import')?'block':'none';manualNav.style.display=hasPermission('products.create')?'block':'none';accessNav.style.display=(hasPermission('roles.view')||hasPermission('roles.manage')||hasPermission('users.view')||hasPermission('users.manage'))?'block':'none';auditNav.style.display=hasPermission('audit.view')?'block':'none';stockNav.style.display=(hasPermission('stock.view')||hasPermission('stock.manage'))?'block':'none';salesNav.style.display=(hasPermission('sales.view')||hasPermission('sales.manage'))?'block':'none';reportsNav.style.display=hasPermission('reports.view')?'block':'none';suppliersNav.style.display=(hasPermission('purchases.view')||hasPermission('purchases.manage'))?'block':'none';offersNav.style.display=(hasPermission('promotions.view')||hasPermission('promotions.manage'))?'block':'none';document.querySelector('#supplierUpload').style.display=hasPermission('purchases.manage')?'block':'none';document.querySelector('#supplierEmailField').style.display=hasPermission('*')?'grid':'none';document.querySelector('#stockForm').style.display=hasPermission('stock.manage')?'grid':'none';document.querySelector('#stockPermissionNotice').style.display=hasPermission('stock.view')&&!hasPermission('stock.manage')?'block':'none';document.querySelector('#saleForm').style.display=hasPermission('sales.manage')?'block':'none';document.querySelector('#roleName').closest('.field').style.display=hasPermission('roles.manage')?'grid':'none';document.querySelector('#permissionGrid').style.display=hasPermission('roles.manage')?'grid':'none';document.querySelector('#saveRole').style.display=hasPermission('roles.manage')?'inline-block':'none';for(const id of ['newEmail','newPassword']){const el=document.querySelector('#'+id);el.closest('.field').style.display=hasPermission('users.manage')?'grid':'none'}const roleSelect=document.querySelector('#roleSelect');roleSelect.closest('.field').style.display=hasPermission('users.manage')&&hasPermission('roles.view')?'grid':'none';document.querySelector('#createUser').style.display=hasPermission('users.manage')&&hasPermission('roles.view')?'inline-block':'none';for(const id of ['resetEmail','resetPassword','resetUserPassword']){const el=document.querySelector('#'+id);el.closest('.field')&&(el.closest('.field').style.display=hasPermission('*')?'grid':'none');if(id==='resetUserPassword')el.style.display=hasPermission('*')?'inline-block':'none'}}
-function showView(view){const permitted={catalog:hasPermission('products.view'),import:hasPermission('products.import'),manual:hasPermission('products.create'),stock:hasPermission('stock.view')||hasPermission('stock.manage'),sales:hasPermission('sales.view')||hasPermission('sales.manage'),reports:hasPermission('reports.view'),roles:hasPermission('roles.view')||hasPermission('roles.manage')||hasPermission('users.view')||hasPermission('users.manage'),audit:hasPermission('audit.view'),suppliers:hasPermission('purchases.view')||hasPermission('purchases.manage'),promotions:hasPermission('promotions.view')||hasPermission('promotions.manage')};if(!permitted[view])return;for(const item of menuItems)item.classList.toggle('active',item.dataset.view===view);accessNav.classList.toggle('active',view==='roles');catalogView.style.display=view==='catalog'?'block':'none';manualView.style.display=view==='manual'?'block':'none';stockView.style.display=view==='stock'?'block':'none';salesView.style.display=view==='sales'?'block':'none';reportsView.style.display=view==='reports'?'block':'none';auditView.style.display=view==='audit'?'block':'none';suppliersView.style.display=view==='suppliers'?'block':'none';offersView.style.display=view==='promotions'?'block':'none';const importing=view==='import';welcomeView.style.display=importing?'block':'none';statsView.style.display=importing?'grid':'none';importView.style.display=importing?'block':'none';accessBox.style.display=view==='roles'?'block':'none';if(view==='catalog')loadCatalog();if(view==='stock'){loadStock();updateStockFormMode()}if(view==='sales')loadSales();if(view==='reports')loadReports();if(view==='roles')loadAccess();if(view==='audit')loadAudit();if(view==='suppliers')loadSupplierOrders();if(view==='promotions')loadPromotions()}
+function applyRoleAccess(){financingNav.style.display=window.panelAccess?.role==='owner'?'block':'none';menuItems[0].style.display=hasPermission('products.view')?'block':'none';menuItems[1].style.display=hasPermission('products.import')?'block':'none';manualNav.style.display=hasPermission('products.create')?'block':'none';accessNav.style.display=(hasPermission('roles.view')||hasPermission('roles.manage')||hasPermission('users.view')||hasPermission('users.manage'))?'block':'none';auditNav.style.display=hasPermission('audit.view')?'block':'none';stockNav.style.display=(hasPermission('stock.view')||hasPermission('stock.manage'))?'block':'none';salesNav.style.display=(hasPermission('sales.view')||hasPermission('sales.manage'))?'block':'none';reportsNav.style.display=hasPermission('reports.view')?'block':'none';suppliersNav.style.display=(hasPermission('purchases.view')||hasPermission('purchases.manage'))?'block':'none';offersNav.style.display=(hasPermission('promotions.view')||hasPermission('promotions.manage'))?'block':'none';document.querySelector('#supplierUpload').style.display=hasPermission('purchases.manage')?'block':'none';document.querySelector('#supplierEmailField').style.display=hasPermission('*')?'grid':'none';document.querySelector('#stockForm').style.display=hasPermission('stock.manage')?'grid':'none';document.querySelector('#stockPermissionNotice').style.display=hasPermission('stock.view')&&!hasPermission('stock.manage')?'block':'none';document.querySelector('#saleForm').style.display=hasPermission('sales.manage')?'block':'none';document.querySelector('#roleName').closest('.field').style.display=hasPermission('roles.manage')?'grid':'none';document.querySelector('#permissionGrid').style.display=hasPermission('roles.manage')?'grid':'none';document.querySelector('#saveRole').style.display=hasPermission('roles.manage')?'inline-block':'none';for(const id of ['newEmail','newPassword']){const el=document.querySelector('#'+id);el.closest('.field').style.display=hasPermission('users.manage')?'grid':'none'}const roleSelect=document.querySelector('#roleSelect');roleSelect.closest('.field').style.display=hasPermission('users.manage')&&hasPermission('roles.view')?'grid':'none';document.querySelector('#createUser').style.display=hasPermission('users.manage')&&hasPermission('roles.view')?'inline-block':'none';for(const id of ['resetEmail','resetPassword','resetUserPassword']){const el=document.querySelector('#'+id);el.closest('.field')&&(el.closest('.field').style.display=hasPermission('*')?'grid':'none');if(id==='resetUserPassword')el.style.display=hasPermission('*')?'inline-block':'none'}}
+function showView(view){const permitted={catalog:hasPermission('products.view'),import:hasPermission('products.import'),manual:hasPermission('products.create'),stock:hasPermission('stock.view')||hasPermission('stock.manage'),sales:hasPermission('sales.view')||hasPermission('sales.manage'),reports:hasPermission('reports.view'),roles:hasPermission('roles.view')||hasPermission('roles.manage')||hasPermission('users.view')||hasPermission('users.manage'),audit:hasPermission('audit.view'),suppliers:hasPermission('purchases.view')||hasPermission('purchases.manage'),promotions:hasPermission('promotions.view')||hasPermission('promotions.manage'),financing:window.panelAccess?.role==='owner'};if(!permitted[view])return;for(const item of menuItems)item.classList.toggle('active',item.dataset.view===view);accessNav.classList.toggle('active',view==='roles');catalogView.style.display=view==='catalog'?'block':'none';manualView.style.display=view==='manual'?'block':'none';stockView.style.display=view==='stock'?'block':'none';salesView.style.display=view==='sales'?'block':'none';reportsView.style.display=view==='reports'?'block':'none';auditView.style.display=view==='audit'?'block':'none';suppliersView.style.display=view==='suppliers'?'block':'none';offersView.style.display=view==='promotions'?'block':'none';financingView.style.display=view==='financing'?'block':'none';const importing=view==='import';welcomeView.style.display=importing?'block':'none';statsView.style.display=importing?'grid':'none';importView.style.display=importing?'block':'none';accessBox.style.display=view==='roles'?'block':'none';if(view==='catalog')loadCatalog();if(view==='stock'){loadStock();updateStockFormMode()}if(view==='sales')loadSales();if(view==='reports')loadReports();if(view==='roles')loadAccess();if(view==='audit')loadAudit();if(view==='suppliers')loadSupplierOrders();if(view==='promotions')loadPromotions();if(view==='financing')loadFinancing()}
 for(const item of [...menuItems,accessNav])item.addEventListener('click',e=>{e.preventDefault();showView(item.dataset.view)});
 
 </script></body></html>
