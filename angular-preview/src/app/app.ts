@@ -9,6 +9,7 @@ import { AdminPanel } from './admin-panel';
 type Category = 'Todo' | 'Hombre' | 'Mujer' | 'Calzado' | 'Accesorios' | 'Ofertas';
 type Delivery = 'retiro' | 'coordinar';
 type GallerySlide = {url:string;color:string};
+type ThreeFinancing = {available:boolean;percentage:number|null;tea:number|null;cft:number|null};
 
 @Component({
   selector: 'app-root',
@@ -21,11 +22,50 @@ export class App {
   readonly store = inject(StoreService);
   private readonly http = inject(HttpClient);
   readonly paymentEnabled = signal(false);
+  readonly threeFinancing = signal<ThreeFinancing>({available:false,percentage:null,tea:null,cft:null});
+  readonly checkoutInstallments = signal<1|3>(1);
+  readonly checkoutAmount = computed(() => {
+    if(this.checkoutInstallments()!==3||!this.threeFinancing().available) return this.store.subtotal();
+    const rate=this.threeFinancing().percentage ?? 0;
+    const cents=this.store.cartItems().reduce((sum,line)=>{
+      const cashCents=Math.round((line.variant.offer>0?line.variant.offer:line.variant.price)*100);
+      return sum+Math.round(cashCents*(100+rate)/100)*line.qty;
+    },0);
+    return cents/100;
+  });
+  selectCheckoutInstallments(count:1|3):void {
+    if(count===3&&!this.threeFinancing().available)return;
+    this.checkoutInstallments.set(count);
+  }
+  threeTotal(price:number):number|null {
+    const financing=this.threeFinancing();
+    if(!financing.available||financing.percentage===null)return null;
+    return Math.round(Math.round(price*100)*(100+financing.percentage)/100)/100;
+  }
+  threePayment(price:number):number|null {
+    const total=this.threeTotal(price);
+    return total===null?null:total/3;
+  }
+  selectedCashPrice():number {
+    const v=this.selectedVariant();
+    return v?(v.offer>0?v.offer:v.price):this.productOpen()?this.productPrice(this.productOpen()!):0;
+  }
   readonly processingPayment = signal(false);
   readonly paymentStatus = signal('');
   readonly paymentOrderId = signal('');
   readonly isPublicDomain = location.hostname === 'tienda-geronimo-deporte.vercel.app';
   constructor() {
+    this.http.get<{installments:number[],three:ThreeFinancing}>('/api/financing').subscribe({
+      next:data=>{
+        if(data?.three?.available===true &&
+          Number.isFinite(data.three.percentage) &&
+          Number.isFinite(data.three.cft) &&
+          Number.isFinite(data.three.tea) &&
+          (data.installments||[]).includes(3))this.threeFinancing.set(data.three);
+        else this.threeFinancing.set({available:false,percentage:null,cft:null,tea:null});
+      },
+      error:()=>this.threeFinancing.set({available:false,percentage:null,cft:null,tea:null})
+    });
     this.http.get<{enabled:boolean,mode:string}>('/api/checkout').subscribe({
       next: data => this.paymentEnabled.set(data.enabled===true && (data.mode==='live'||data.mode==='pilot_real') && this.isPublicDomain),
       error: () => this.paymentEnabled.set(false)
@@ -251,6 +291,7 @@ export class App {
     this.checkoutOpen.set(true);
     this.checkoutStep.set(1);
     this.error.set('');
+    this.checkoutInstallments.set(1);
   }
   closeCheckout(): void { this.checkoutOpen.set(false); }
   goBackToCart(): void { this.checkoutOpen.set(false); this.cartOpen.set(true); this.checkoutStep.set(1); }
@@ -273,6 +314,10 @@ export class App {
       this.error.set('Payway todavía no está habilitado en esta versión. No se generó ningún cobro.');
       return;
     }
+    if(this.checkoutInstallments()===3&&!this.threeFinancing().available){
+      this.error.set('Las 3 cuotas aún no están habilitadas en Payway. Elegí 1 pago.');
+      return;
+    }
     if(this.processingPayment())return;
     if(!this.store.cartItems().length){this.error.set('El carrito está vacío.');return}
     const customer={name:this.buyer.name.trim(),email:this.buyer.email.trim(),phone:this.buyer.phone.trim()};
@@ -282,7 +327,7 @@ export class App {
     this.processingPayment.set(true);
     this.error.set('');
     try {
-      const result=await firstValueFrom(this.http.post<{ok:boolean,mode:string,payment_url:string,order_id:string,total:number}>('/api/checkout',{items,customer,delivery}));
+      const result=await firstValueFrom(this.http.post<{ok:boolean,mode:string,payment_url:string,order_id:string,total:number}>('/api/checkout',{items,customer,delivery,installments:this.checkoutInstallments()}));
       if(!result.ok || !['live','pilot_real'].includes(result.mode))throw new Error('Payway no devolvió una operación de producción válida.');
       const url=new URL(result.payment_url);
       if(url.protocol!=='https:'||!['live.decidir.com','ventasonline.payway.com.ar','checkout.payway.com.ar'].includes(url.hostname)
