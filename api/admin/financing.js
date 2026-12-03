@@ -1,7 +1,7 @@
 const { neon } = require('@neondatabase/serverless');
 const { identity } = require('../_auth');
 
-const COUNTS = Object.freeze([3,6,9]);
+const COUNTS = Object.freeze([3]);
 const isOwner = req => identity(req)?.role === 'owner';
 function db() {
   if (!process.env.DATABASE_URL) throw new Error('Base de datos no configurada.');
@@ -16,7 +16,7 @@ async function setup(sql) {
     actor TEXT NOT NULL DEFAULT '',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`;
-  await sql`INSERT INTO store_financing_settings (installments) VALUES (3),(6),(9)
+  await sql`INSERT INTO store_financing_settings (installments) VALUES (3)
     ON CONFLICT (installments) DO NOTHING`;
 }
 const getPlan = rows => COUNTS.map(count => {
@@ -57,19 +57,17 @@ module.exports = async function financing(req,res) {
       });
     }
     const values=req.body?.plans;
-    if (!Array.isArray(values)||values.length!==3)
-      return res.status(400).json({error:'Configurá los planes de 3, 6 y 9 cuotas.'});
+    if (!Array.isArray(values)||values.length!==1)
+      return res.status(400).json({error:'Configurá únicamente el plan de 3 cuotas.'});
     const ordered=COUNTS.map(count=>values.find(v=>Number(v?.installments)===count));
     const plans=ordered.map((v,i)=>validatePlan(v,COUNTS[i]));
-    if (plans.some(p=>!p)||new Set(values.map(v=>Number(v?.installments))).size!==3)
+    if (plans.some(p=>!p)||new Set(values.map(v=>Number(v?.installments))).size!==1)
       return res.status(400).json({error:'Revisá las cuotas y los porcentajes (entre 0% y 100%, hasta dos decimales).'});
     const actor=String(identity(req)?.email||'propietario').slice(0,160);
-    const [a,b,c]=plans;
+    const [a]=plans;
     const updated=await sql`
       INSERT INTO store_financing_settings(installments,surcharge_percent,enabled,actor)
-      VALUES (3,${a.percentage},${a.enabled},${actor}),
-             (6,${b.percentage},${b.enabled},${actor}),
-             (9,${c.percentage},${c.enabled},${actor})
+      VALUES (3,${a.percentage},${a.enabled},${actor})
       ON CONFLICT (installments) DO UPDATE SET
         surcharge_percent=EXCLUDED.surcharge_percent,
         enabled=EXCLUDED.enabled,

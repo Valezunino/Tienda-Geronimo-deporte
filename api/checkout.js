@@ -1,6 +1,7 @@
 const { randomUUID } = require('node:crypto');
 const { neon } = require('@neondatabase/serverless');
 const { identity } = require('./_auth');
+const { financing, financeUnitCents } = require('./_financing');
 // En modo piloto únicamente la sesión propietaria puede iniciar pagos reales; el importe siempre se recalcula en Neon.
 const live = () => process.env.VERCEL_ENV === 'production';
 const pilot = () => live() && process.env.PAYWAY_MODE === 'pilot';
@@ -50,6 +51,9 @@ module.exports = async function checkout(req,res) {
   if(!['retiro','coordinar'].includes(deliveryMethod)
     ||(deliveryMethod==='coordinar'&&(!deliveryAddress||!deliveryCity)))
     return res.status(400).json({error:'Completá los datos de entrega o seleccioná retiro a coordinar.'});
+  const installments=req.body?.installments===undefined?1:Number(req.body.installments);
+  if(!Number.isSafeInteger(installments)||![1,3].includes(installments))
+    return res.status(400).json({error:'Seleccioná 1 pago o 3 cuotas.'});
   const items=req.body?.items;
   if(!Array.isArray(items)||!items.length||items.length>20)
     return res.status(400).json({error:'Agregá de 1 a 20 artículos.'});
@@ -69,12 +73,19 @@ module.exports = async function checkout(req,res) {
       "FROM products p WHERE p.id = ANY($1::bigint[]) AND p.active=TRUE AND p.deleted_at IS NULL",
       [[...selected.keys()]]);
     if(rows.length!==selected.size)return res.status(409).json({error:'Un producto ya no está disponible. Actualizá el carrito.'});
+    // El total financiado debe calcularse en el servidor y coincidir exactamente
+    // con el importe enviado a Payway y luego registrado en venta e inventario.
+    // Solo se habilita tras homologación comercial, técnica y de CFT con Payway.
+    const three=installments===3?await financing(sql):null;
+    if(installments===3&&!three?.available)
+      return res.status(409).json({error:'La financiación en 3 cuotas todavía no está habilitada. Podés elegir 1 pago.'});
     let cents=0;const detail=[];
     for(const p of rows){
       const qty=selected.get(Number(p.id));
       if(Number(p.stock)<qty)return res.status(409).json({error:'Stock insuficiente para '+p.name+' · '+(p.sizes||'Único')});
       const price=Number(p.offer_price)>0?Number(p.offer_price):Number(p.price);
-      const unitCents=Math.round(price*100);
+      const cashUnitCents=Math.round(price*100);
+      const unitCents=installments===3?financeUnitCents(cashUnitCents,three.percentage):cashUnitCents;
       if(!Number.isSafeInteger(unitCents)||unitCents<=0)return res.status(409).json({error:'Un producto no tiene precio válido.'});
       cents+=unitCents*qty;
       detail.push({id:Number(p.id),name:p.name,size:p.sizes||'',color:p.colors||'',qty,unitCents});
@@ -93,7 +104,7 @@ module.exports = async function checkout(req,res) {
       cancel_url:base+'/?payway=cancelado',
       notifications_url:base+'/api/payway-notify',
       template_id:Number(config.template),
-      installments:[1],plan_gobierno:false,auth_3ds:false,
+      installments:[installments],plan_gobierno:false,auth_3ds:false,
       public_apikey:String(config.publicKey)
     };
     let response,data={};

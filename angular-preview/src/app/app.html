@@ -183,8 +183,32 @@
                   <div class="product-meta"><span>{{product.category}}</span><span class="product-meta-dot">●</span><span>{{product.available?'Disponible':'Sin stock'}}</span></div>
                   <button type="button" class="product-name" (click)="openProduct(product)">{{product.name}}</button>
                   <p class="product-description">{{product.description || 'Indumentaria para moverte con actitud.'}}</p>
+                  <div class="product-price-information">
+                    <div class="product-cash-price"><span>PRECIO DE CONTADO</span><strong>{{currency(productPrice(product))}}</strong></div>
+                    <details class="credit-price-details">
+                      <summary><span>Precio con tarjeta de crédito</span><span class="credit-details-action">1 o 3 cuotas <b aria-hidden="true">⌄</b></span></summary>
+                      <div class="credit-price-menu">
+                        <div class="credit-price-option">
+        <span><b>1 pago</b><small>Mismo precio de contado</small></span>
+        <strong>{{currency(productPrice(product))}}</strong>
+      </div>
+      <div class="credit-price-option">
+        <span><b>3 cuotas</b><small>{{threeFinancing().available?'Condiciones de financiación':'A confirmar con Payway'}}</small></span>
+        @if(threeFinancing().available){
+          <strong>{{currency(threePayment(productPrice(product))!)}} <small>por cuota</small></strong>
+        } @else {
+          <span class="credit-not-active">Próximamente</span>
+        }
+      </div>
+      @if(threeFinancing().available){
+        <div class="credit-finance-disclosure">
+          <span>Precio total financiado {{currency(threeTotal(productPrice(product))!)}}</span><small>TEA {{threeFinancing().tea}}%</small><strong>COSTO FINANCIERO TOTAL (CFT) {{threeFinancing().cft}}%</strong>
+        </div>
+      }
+                      </div>
+                    </details>
+                  </div>
                   <div class="product-bottom">
-                    <strong>{{currency(productPrice(product))}}</strong>
                     <button type="button" class="card-select" (click)="buyFromCard(product)" [disabled]="!product.available">{{product.available?'VER PRODUCTO ↗':'AGOTADO'}}</button>
                   </div>
                 </div>
@@ -248,13 +272,31 @@
       <div class="detail-info">
         <span class="eyebrow">GERÓNIMO DEPORTES / {{product.category | uppercase}}</span>
         <h2>{{product.name}}</h2>
-        <p class="detail-price">{{currency(selectedVariant()?.offer && selectedVariant()!.offer>0 ? selectedVariant()!.offer : selectedVariant()?.price || product.price)}}</p>
+        <div class="detail-cash-price"><span>PRECIO DE CONTADO</span><strong>{{currency(selectedCashPrice())}}</strong></div>
 
         <p class="detail-description">{{product.description || 'Prenda deportiva diseñada para acompañarte en cada movimiento.'}}</p>
-        <div class="product-financing">
-          <div class="financing-head"><div><span class="financing-tag">MEDIOS DE PAGO</span><strong>Tarjeta de crédito o débito a través de Payway</strong></div></div>
-          <p>Pago seguro en Payway. Las condiciones disponibles se informan al pagar.</p>
+        <details class="credit-price-details detail-credit-options">
+          <summary><span>Precio con tarjeta de crédito</span><span class="credit-details-action">Ver 1 o 3 cuotas <b aria-hidden="true">⌄</b></span></summary>
+          <div class="credit-price-menu">
+            <div class="credit-price-option">
+        <span><b>1 pago</b><small>Mismo precio de contado</small></span>
+        <strong>{{currency(selectedCashPrice())}}</strong>
+      </div>
+      <div class="credit-price-option">
+        <span><b>3 cuotas</b><small>{{threeFinancing().available?'Condiciones de financiación':'A confirmar con Payway'}}</small></span>
+        @if(threeFinancing().available){
+          <strong>{{currency(threePayment(selectedCashPrice())!)}} <small>por cuota</small></strong>
+        } @else {
+          <span class="credit-not-active">Próximamente</span>
+        }
+      </div>
+      @if(threeFinancing().available){
+        <div class="credit-finance-disclosure">
+          <span>Precio total financiado {{currency(threeTotal(selectedCashPrice())!)}}</span><small>TEA {{threeFinancing().tea}}%</small><strong>COSTO FINANCIERO TOTAL (CFT) {{threeFinancing().cft}}%</strong>
         </div>
+      }
+          </div>
+        </details>
         @if (product.colors.length) {
           <div class="detail-choice-head"><strong>Elegí tu color</strong><span>{{selectedColor()}}</span></div>
           <div class="detail-color-row">
@@ -365,7 +407,26 @@
               <span><strong>Tarjeta de crédito o débito</strong><small>Serás redirigido a Payway para completar el pago.</small></span>
               <span class="payment-option-check" aria-hidden="true">✓</span>
             </div>
-            <p class="payment-conditions">Pago único. Las opciones en cuotas se mostrarán únicamente cuando Payway las confirme y estén habilitadas para el comercio.</p>
+            <div class="checkout-installment-selector" role="radiogroup" aria-label="Elegí cómo pagar con tarjeta">
+              <button type="button" role="radio" [attr.aria-checked]="checkoutInstallments()===1" [class.selected]="checkoutInstallments()===1" (click)="selectCheckoutInstallments(1)">
+                <strong>1 pago</strong><span>{{currency(store.subtotal())}}</span>
+                <small>Igual que al contado</small>
+              </button>
+              <button type="button" role="radio" [attr.aria-checked]="checkoutInstallments()===3" [class.selected]="checkoutInstallments()===3" [disabled]="!threeFinancing().available" (click)="selectCheckoutInstallments(3)">
+                <strong>3 cuotas</strong>
+                @if(threeFinancing().available){
+                  <span>{{currency(checkoutAmount()/3)}} por cuota</span>
+                  <small>Total {{currency(checkoutAmount())}}</small>
+                } @else {
+                  <span>A confirmar con Payway</span><small>Próximamente</small>
+                }
+              </button>
+            </div>
+            @if(checkoutInstallments()===3 && threeFinancing().available){
+              <div class="checkout-finance-disclosure"><span>Precio total financiado {{currency(checkoutAmount())}}</span><small>TEA {{threeFinancing().tea}}%</small><strong>COSTO FINANCIERO TOTAL (CFT): {{threeFinancing().cft}}%</strong><p>Verificá las condiciones con Payway antes de confirmar.</p></div>
+            } @else {
+              <p class="payment-conditions">1 pago con tarjeta: mismo precio de contado. Las 3 cuotas se habilitarán al confirmar las condiciones del comercio con Payway.</p>
+            }
             <p class="payment-security">Tu tarjeta se ingresa directamente en Payway. No guardamos sus datos.</p>
           </section>
           @if(error()){<p class="form-error" role="alert">{{error()}}</p>}
@@ -389,7 +450,7 @@
           }
         </div>
         <div class="order-totals"><div><span>Subtotal</span><strong>{{currency(store.subtotal())}}</strong></div><div><span>Entrega</span><span>A coordinar</span></div></div>
-        <div class="order-final"><span>TOTAL PRODUCTOS</span><strong>{{currency(store.subtotal())}}</strong></div>
+        <div class="order-final"><span>{{checkoutStep()===2 && checkoutInstallments()===3?'TOTAL FINANCIADO':'TOTAL PRODUCTOS'}}</span><strong>{{currency(checkoutStep()===2?checkoutAmount():store.subtotal())}}</strong></div>
         <p>La entrega puede tener un costo adicional que se coordinará con el comercio.</p>
         <button type="button" (click)="goBackToCart()">← EDITAR CARRITO</button>
       </aside>

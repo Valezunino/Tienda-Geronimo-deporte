@@ -157,34 +157,30 @@ document.querySelector('#promotionForm').addEventListener('submit',async e=>{
 document.querySelector('#promotionList').addEventListener('click',async e=>{const button=e.target.closest('[data-delete-promotion]');if(!button)return;button.disabled=true;try{const r=await fetch('/api/admin/promotions?id='+encodeURIComponent(button.dataset.deletePromotion),{method:'DELETE'}),d=await r.json();if(!r.ok)throw Error(d.error);await loadPromotions()}catch(err){button.disabled=false;document.querySelector('#promotionStatus').textContent=err.message;document.querySelector('#promotionStatus').classList.remove('hidden')}});
 
 
-/* Precio de contado intacto. Los porcentajes únicamente se guardan para
-   planes de financiación de 3/6/9 cuotas y requieren homologación Payway. */
+/* Configuración de un único plan de financiación: 3 cuotas.
+   Un pago mantiene el precio de contado. Los porcentajes no afectan
+   el cobro real hasta completar la homologación Payway. */
 const financingNav=document.createElement('div');
 financingNav.className='side-link';
-financingNav.textContent='▤  Precios y financiación';
+financingNav.textContent='▤  Precios y tarjeta';
 financingNav.dataset.view='financing';
 document.querySelector('#panel .side').append(financingNav);
 menuItems.push(financingNav);
 const financingView=document.createElement('section');
 financingView.className='import-card';
 financingView.innerHTML=[
- '<p>TIENDA / MEDIOS DE PAGO</p>',
- '<h2>Precios y financiación</h2>',
- '<p>El precio que cargaste en cada prenda es el valor de contado. Efectivo, débito y crédito en un pago mantienen ese mismo precio.</p>',
- '<div style="padding:15px;border:1px solid #dbe5d3;background:#f6faf3;border-radius:9px;margin:17px 0">',
- '<strong>Precio de contado y tarjeta en 1 pago: sin recargo</strong>',
- '<p style="font-size:12px;margin:7px 0 0">Podés preparar un porcentaje para compras financiadas en 3, 6 o 9 cuotas. Las condiciones reales deben coincidir con los planes habilitados por Payway.</p>',
- '</div>',
- '<div id="financingGatewayStatus" style="padding:13px;border:1px solid #f0dfb9;background:#fffbef;color:#79552b;border-radius:9px;font-size:12px;margin-bottom:16px">Estos valores todavía no afectan los cobros reales.</div>',
+ '<p>TIENDA / FINANCIACIÓN</p>',
+ '<h2>Precios de contado y tarjeta</h2>',
+ '<p>El precio de contado que cargaste en cada prenda se mantiene para efectivo, débito y crédito en <strong>1 pago</strong>.</p>',
+ '<div style="padding:16px;border:1px solid #d6e5cf;background:#f5faef;border-radius:10px;margin:16px 0"><strong>1 PAGO · 0% de recargo</strong><p style="font-size:12px;margin:6px 0 0">No hay otro precio para compras con tarjeta en un solo pago.</p></div>',
+ '<div id="financingGatewayStatus" style="padding:14px;border:1px solid #e8d7aa;background:#fffaf0;color:#7b5d25;border-radius:10px;font-size:12px;margin:16px 0">3 cuotas: la oferta estará habilitada cuando confirmemos el plan con Payway.</div>',
  '<form id="financingForm">',
- '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:13px">',
- ...[3,6,9].map(count=>'<div style="border:1px solid #e0e5ea;border-radius:10px;padding:15px"><div class="field"><label for="financingPercent'+count+'"><strong>'+count+' CUOTAS</strong> · Recargo por financiación (%)</label><input id="financingPercent'+count+'" type="number" min="0" max="100" step="0.01" value="0" required></div><label style="font-size:12px;display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="financingEnabled'+count+'" style="width:18px;height:18px"> Preparar este plan</label></div>'),
- '</div>',
- '<div class="field" style="margin:18px 0 10px"><label for="financingAllPercent">Aplicar el mismo porcentaje a los tres planes (opcional)</label><div style="display:flex;gap:9px;flex-wrap:wrap"><input id="financingAllPercent" type="number" min="0" max="100" step="0.01" placeholder="Porcentaje" style="flex:1;min-width:130px"><button type="button" id="financingApplyAll" style="padding:10px 15px;border:1px solid #c8d2c3;border-radius:7px;background:#fff;font-weight:700">Aplicar a los tres</button></div></div>',
- '<button type="submit" id="financingSave" class="blue">Guardar porcentajes</button>',
- '<div id="financingStatus" class="status hidden" role="status" style="margin-top:12px"></div>',
+ '<div class="field"><label for="financingPercent3">3 CUOTAS · Porcentaje de financiación (%)</label><input id="financingPercent3" type="number" min="0" max="100" step="0.01" value="0" required></div>',
+ '<label style="display:flex;align-items:center;gap:10px;margin:14px 0 20px;font-size:12px"><input type="checkbox" id="financingEnabled3" style="width:18px;height:18px"> Dejar preparado el plan de 3 cuotas</label>',
+ '<button type="submit" id="financingSave" class="blue">Guardar financiación</button>',
+ '<div id="financingStatus" class="status hidden" role="status" style="margin-top:13px"></div>',
  '</form>',
- '<p style="margin-top:20px;font-size:12px;color:#6a7380">Importante: guardar un porcentaje no activa las cuotas ni garantiza que el banco cobre ese mismo interés. Antes de publicarlas debemos verificar con Payway las tasas, el costo financiero total y que el importe autorizado coincida exactamente con el informado.</p>'
+ '<p style="font-size:12px;color:#656e63;margin-top:17px">Los porcentajes no se publican como financiación activa hasta verificar con Payway las condiciones y el costo financiero total (CFT). La página mostrará 1 pago y 3 cuotas en cada producto; las 3 cuotas quedarán pendientes hasta esa verificación.</p>'
 ].join('');
 mainPanel.append(financingView);
 financingView.style.display='none';
@@ -193,33 +189,21 @@ async function loadFinancing(){
  try{
   const response=await fetch('/api/admin/financing',{cache:'no-store'});
   const body=await response.json();
-  if(!response.ok)throw Error(body.error||'No se pudo cargar la financiación.');
-  for(const plan of body.plans||[]){
-   const n=Number(plan.installments);
-   if(![3,6,9].includes(n))continue;
-   document.querySelector('#financingPercent'+n).value=Number(plan.percentage||0);
-   document.querySelector('#financingEnabled'+n).checked=plan.enabled===true;
-  }
-  document.querySelector('#financingGatewayStatus').textContent=
-   'Configuración administrativa: los porcentajes se guardan de manera segura. Todavía no se aplican a Payway ni al precio de contado.';
+  if(!response.ok)throw Error(body.error||'No se pudieron cargar las condiciones.');
+  const plan=(body.plans||[]).find(p=>Number(p.installments)===3);
+  document.querySelector('#financingPercent3').value=Number(plan?.percentage||0);
+  document.querySelector('#financingEnabled3').checked=plan?.enabled===true;
   status.classList.add('hidden');
  }catch(error){message(status,error.message,true)}
 }
-document.querySelector('#financingApplyAll').addEventListener('click',()=>{
- const value=document.querySelector('#financingAllPercent').value;
- if(value===''||!Number.isFinite(Number(value))||Number(value)<0||Number(value)>100){
-  message(document.querySelector('#financingStatus'),'Ingresá un porcentaje válido entre 0 y 100.',true);return;
- }
- for(const count of [3,6,9])document.querySelector('#financingPercent'+count).value=value;
-});
 document.querySelector('#financingForm').addEventListener('submit',async event=>{
  event.preventDefault();
  const btn=document.querySelector('#financingSave'),status=document.querySelector('#financingStatus');
- const plans=[3,6,9].map(installments=>({
-  installments,
-  percentage:Number(document.querySelector('#financingPercent'+installments).value),
-  enabled:document.querySelector('#financingEnabled'+installments).checked
- }));
+ const plans=[{
+  installments:3,
+  percentage:Number(document.querySelector('#financingPercent3').value),
+  enabled:document.querySelector('#financingEnabled3').checked
+ }];
  btn.disabled=true;
  try{
   const response=await fetch('/api/admin/financing',{
@@ -228,7 +212,7 @@ document.querySelector('#financingForm').addEventListener('submit',async event=>
   });
   const body=await response.json();
   if(!response.ok)throw Error(body.error||'No se pudo guardar la financiación.');
-  message(status,'Porcentajes guardados. El precio de contado sigue igual. Los planes no están activos para los compradores hasta verificarlos con Payway.');
+  message(status,'Configuración de 3 cuotas guardada. El precio de contado sigue igual y las cuotas requieren homologación de Payway.');
  }catch(error){message(status,error.message,true)}
  finally{btn.disabled=false}
 });
