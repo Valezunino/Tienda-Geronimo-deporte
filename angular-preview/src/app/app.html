@@ -184,29 +184,7 @@
                   <button type="button" class="product-name" (click)="openProduct(product)">{{product.name}}</button>
                   <p class="product-description">{{product.description || 'Indumentaria para moverte con actitud.'}}</p>
                   <div class="product-price-information">
-                    <div class="product-cash-price"><span>PRECIO DE CONTADO</span><strong>{{currency(productPrice(product))}}</strong></div>
-                    <details class="credit-price-details">
-                      <summary><span>Precio con tarjeta de crédito</span><span class="credit-details-action">1 o 3 cuotas <b aria-hidden="true">⌄</b></span></summary>
-                      <div class="credit-price-menu">
-                        <div class="credit-price-option">
-        <span><b>1 pago</b><small>Mismo precio de contado</small></span>
-        <strong>{{currency(productPrice(product))}}</strong>
-      </div>
-      <div class="credit-price-option">
-        <span><b>3 cuotas</b><small>{{threeFinancing().available?'Condiciones de financiación':'A confirmar con Payway'}}</small></span>
-        @if(threeFinancing().available){
-          <strong>{{currency(threePayment(productPrice(product))!)}} <small>por cuota</small></strong>
-        } @else {
-          <span class="credit-not-active">Próximamente</span>
-        }
-      </div>
-      @if(threeFinancing().available){
-        <div class="credit-finance-disclosure">
-          <span>Precio total financiado {{currency(threeTotal(productPrice(product))!)}}</span><small>TEA {{threeFinancing().tea}}%</small><strong>COSTO FINANCIERO TOTAL (CFT) {{threeFinancing().cft}}%</strong>
-        </div>
-      }
-                      </div>
-                    </details>
+                    <strong class="catalog-price">{{currency(productPrice(product))}}</strong>
                   </div>
                   <div class="product-bottom">
                     <button type="button" class="card-select" (click)="buyFromCard(product)" [disabled]="!product.available">{{product.available?'VER PRODUCTO ↗':'AGOTADO'}}</button>
