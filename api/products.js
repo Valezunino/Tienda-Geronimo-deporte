@@ -27,13 +27,33 @@ module.exports = async function handler(req, res) {
     if (req.method === 'GET') {
       const includeDrafts=req.query?.includeDrafts==='1' && authorized(req) && allowed(req,'products.view');
       const rows = includeDrafts
-        ? await sql`SELECT id, code, model_code, name, category, price, description, sizes, colors, stock, image, tag, active FROM products WHERE deleted_at IS NULL ORDER BY updated_at DESC, id DESC`
-        : await sql`SELECT id, code, model_code, name, category, price, description, sizes, colors, stock, image, tag, active FROM products WHERE active=TRUE AND deleted_at IS NULL ORDER BY updated_at DESC, id DESC`;
-      const galleries=await sql`SELECT model_code,color,sort_order FROM product_gallery ORDER BY sort_order,id`;
-      const galleryMap=new Map();for(const g of galleries){const key=`${String(g.model_code).toLocaleLowerCase()}|${String(g.color).toLocaleLowerCase()}`;if(!galleryMap.has(key))galleryMap.set(key,[]);galleryMap.get(key).push(`/api/product-image?model=${encodeURIComponent(g.model_code)}&color=${encodeURIComponent(g.color)}&index=${galleryMap.get(key).length}`)}
+        ? await sql`SELECT id, code, model_code, name, category, price, description, sizes, colors, stock, image, md5(image) AS primary_image_hash, tag, active FROM products WHERE deleted_at IS NULL ORDER BY updated_at DESC, id DESC`
+        : await sql`SELECT id, code, model_code, name, category, price, description, sizes, colors, stock, image, md5(image) AS primary_image_hash, tag, active FROM products WHERE active=TRUE AND deleted_at IS NULL ORDER BY updated_at DESC, id DESC`;
+      const galleries=await sql`SELECT model_code,color,sort_order,md5(image) AS image_hash FROM product_gallery ORDER BY sort_order,id`;
+      // Una URL /api/product-image?id=... y una URL ?model=... pueden apuntar a
+      // los mismos bytes. Comparar las imágenes reales por hash, no por URL.
+      const galleryMap=new Map();
+      for(const g of galleries){
+        const key=`${String(g.model_code).toLocaleLowerCase()}|${String(g.color).toLocaleLowerCase()}`;
+        if(!galleryMap.has(key))galleryMap.set(key,{photos:[],hashes:new Set(),offset:0});
+        const gallery=galleryMap.get(key),index=gallery.offset++;
+        if(gallery.hashes.has(g.image_hash))continue;
+        gallery.hashes.add(g.image_hash);
+        gallery.photos.push(`/api/product-image?model=${encodeURIComponent(g.model_code)}&color=${encodeURIComponent(g.color)}&index=${index}`);
+      }
       const offers = await sql`SELECT product_name, category, offer_price FROM product_promotions WHERE starts_at <= NOW() AND ends_at >= NOW()`;
       const offerMap = new Map(offers.map(o=>[`${String(o.product_name).toLocaleLowerCase()}|${String(o.category).toLocaleLowerCase()}`,Number(o.offer_price)]));
-      return res.status(200).json({ products: rows.map(p=>{const key=`${String(p.model_code||'').toLocaleLowerCase()}|${String(p.colors||'').toLocaleLowerCase()}`,images=galleryMap.get(key)||[];const fallback=String(p.image||'').startsWith('data:image/')?`/api/product-image?id=${p.id}`:p.image;return {...p,images:images.length?images:(fallback?[fallback]:[]),offer_price:offerMap.get(`${String(p.name).toLocaleLowerCase()}|${String(p.category).toLocaleLowerCase()}`)||null,image:fallback}}) });
+      return res.status(200).json({ products: rows.map(p=>{
+        const key=`${String(p.model_code||'').toLocaleLowerCase()}|${String(p.colors||'').toLocaleLowerCase()}`;
+        const gallery=galleryMap.get(key);
+        const fallback=String(p.image||'').startsWith('data:image/')?`/api/product-image?id=${p.id}`:p.image;
+        // Mantener la foto principal únicamente si es distinta de las cargadas
+        // en la galería; nunca borrar las imágenes ni alterar los productos.
+        const images=gallery?[...gallery.photos]:[];
+        if(fallback&&(!gallery||!gallery.hashes.has(p.primary_image_hash)))images.push(fallback);
+        const {primary_image_hash,...publicProduct}=p;
+        return {...publicProduct,images,offer_price:offerMap.get(`${String(p.name).toLocaleLowerCase()}|${String(p.category).toLocaleLowerCase()}`)||null,image:fallback};
+      }) });
     }
     if (req.method === 'DELETE') {
       if (!authorized(req)) return res.status(401).json({ error: 'Iniciá sesión para gestionar productos.' });
