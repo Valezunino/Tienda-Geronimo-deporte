@@ -29,3 +29,21 @@ En este repositorio, `vercel.json` en la raíz compila la aplicación Angular y 
 4. Confirmar o configurar los planes de cuotas reales de Payway, si el comercio los tiene habilitados.
 
 No publicar un plan de financiación sin condiciones verificadas.
+
+
+## Cuotas Payway (3, 6 y 9) — habilitación controlada
+
+La tienda no inventa intereses, cuotas promocionales ni costos financieros.
+
+La API de checkout entrega \`installmentOptions\` desde una lista verificada por el servidor. El comprador elige la cantidad de cuotas habilitadas y el backend vuelve a verificarla antes de generar un link de Payway con \`installments: [cantidadElegida]\`.
+
+**Por defecto siempre se permite solo 1 pago.** Para activar cuotas adicionales en Vercel (entorno Production):
+
+- \`PAYWAY_ALLOWED_INSTALLMENTS=1,3,6,9\`: solo plazos expresamente habilitados por Payway para el establecimiento.
+- \`PAYWAY_INSTALLMENTS_CONFIRMED=true\`: activar únicamente cuando Payway confirme la habilitación, la compatibilidad del endpoint de checkout y el comportamiento de los intereses para cada tarjeta.
+
+Configurar ambos valores en producción y **redesplegar**. Nunca cambiar esta configuración basándose solamente en un simulador o en promociones genéricas que no correspondan a la cuenta.
+
+La tienda no muestra etiquetas “sin interés” ni un costo financiero hipotético. El interés, importe por cuota, costo financiero y total final deberán ser mostrados y confirmados en el proveedor de pagos, de acuerdo con el banco/emisor y las promociones válidas. Antes de habilitar cobros públicos, comprobar que dichos importes corresponden con lo que Payway autoriza y con la conciliación en Neon.
+
+Mientras el cobro general está en modo \`PAYWAY_MODE=pilot\`, solo la cuenta propietaria puede iniciar un checkout real.
