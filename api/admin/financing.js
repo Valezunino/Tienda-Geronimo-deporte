@@ -32,7 +32,7 @@ function validatePlan(value,n) {
       typeof value.enabled!=='boolean') return null;
   const percent=Number(value.percentage);
   if (!Number.isFinite(percent)||percent<0||percent>100||
-      Math.round(percent*100)!==percent*100) return null;
+      Math.abs(Math.round(percent*100)-percent*100)>1e-7) return null;
   return {installments:n,percentage:percent,enabled:value.enabled};
 }
 
@@ -52,7 +52,7 @@ module.exports = async function financing(req,res) {
         FROM store_financing_settings ORDER BY installments`;
       return res.status(200).json({
         plans:getPlan(rows),
-        checkoutActivated:process.env.PAYWAY_INSTALLMENTS_CONFIRMED==='true',
+        appliedToCheckout:false,
         message:'El precio de contado y el pago con tarjeta en una cuota nunca llevan recargo.'
       });
     }
@@ -85,7 +85,7 @@ module.exports = async function financing(req,res) {
     return res.status(200).json({
       saved:true,
       plans:getPlan(updated),
-      checkoutActivated:process.env.PAYWAY_INSTALLMENTS_CONFIRMED==='true',
+      appliedToCheckout:false,
       message:'Porcentajes guardados. No se aplican a los cobros reales hasta homologar los planes con Payway.'
     });
   } catch(error) {
