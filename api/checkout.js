@@ -104,7 +104,7 @@ module.exports = async function checkout(req,res) {
       cancel_url:base+'/?payway=cancelado',
       notifications_url:base+'/api/payway-notify',
       template_id:Number(config.template),
-      installments:[installments],plan_gobierno:false,auth_3ds:false,
+      installments:[installments],plan_gobierno:installments===3,auth_3ds:false,
       public_apikey:String(config.publicKey)
     };
     let response,data={};
