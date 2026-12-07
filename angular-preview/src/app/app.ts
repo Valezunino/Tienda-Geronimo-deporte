@@ -29,6 +29,7 @@ export class App {
   readonly threeQuote = signal<ThreeQuote>({enabled:false,percentage:null});
   readonly canShowThree = computed(() => this.threeFinancing().available || this.threeQuote().enabled);
   readonly checkoutInstallments = signal<1|3>(1);
+  readonly directThreeCheckout = signal(false);
   private threeRate():number|null {
     const approved=this.threeFinancing();
     if(approved.available && approved.percentage!==null)return approved.percentage;
@@ -317,10 +318,14 @@ export class App {
     this.checkoutOpen.set(true);
     this.checkoutStep.set(1);
     this.error.set('');
+    this.directThreeCheckout.set(false);
     this.checkoutInstallments.set(1);
   }
-  closeCheckout(): void { this.checkoutOpen.set(false); }
-  goBackToCart(): void { this.checkoutOpen.set(false); this.cartOpen.set(true); this.checkoutStep.set(1); }
+  closeCheckout(): void { this.checkoutOpen.set(false); this.directThreeCheckout.set(false); }
+  goBackToCart(): void {
+    this.checkoutOpen.set(false); this.cartOpen.set(true); this.checkoutStep.set(1);
+    this.directThreeCheckout.set(false);
+  }
   nextCheckoutStep(): void {
     const b = this.buyer;
     const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim());
@@ -385,8 +390,20 @@ export class App {
       this.checkoutOpen.set(true);
       this.checkoutStep.set(1);
       this.checkoutInstallments.set(3);
+      this.directThreeCheckout.set(true);
       this.error.set('');
     }
+  }
+  async payThreeDirect(): Promise<void> {
+    if(this.processingPayment())return;
+    if(!this.directThreeCheckout()||this.checkoutInstallments()!==3){
+      this.error.set('Seleccioná 3 cuotas para continuar.'); return;
+    }
+    this.checkoutStep.set(1);
+    this.nextCheckoutStep();
+    if(this.checkoutStep()!==2)return;
+    await this.payWithPayway();
+    if(this.error()&&this.checkoutOpen())this.checkoutStep.set(1);
   }
   async payWithPayway(): Promise<void> {
     if(!this.paymentEnabled()||!this.isPublicDomain){

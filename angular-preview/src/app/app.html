@@ -279,7 +279,7 @@
           }
           <small class="finance-brief-note">Las condiciones y el importe final se verifican antes de pagar en Payway.</small>
           @if(pilotThree()){
-            <button type="button" class="credit-finance-link" (click)="tryThreeCheckout()">CONTINUAR CON PAYWAY ↗</button>
+            <button type="button" class="credit-finance-link" (click)="tryThreeCheckout()">COMPRAR EN 3 CUOTAS ↗</button>
           } @else {
             <a class="credit-finance-link" [href]="productThreeLink()" target="_blank" rel="noopener noreferrer">CONSULTAR FINANCIACIÓN ↗</a>
           }
@@ -358,12 +358,14 @@
     </div>
     <div class="container checkout-layout">
       <div class="checkout-work">
-        <button type="button" class="checkout-back" (click)="checkoutStep()===1 ? goBackToCart() : checkoutStep.set(1)">← {{checkoutStep()===1?'VOLVER AL CARRITO':'VOLVER A TUS DATOS'}}</button>
-        <div class="checkout-kicker">FINALIZAR COMPRA <span>/ {{checkoutStep()===1?'01':'02'}} DE 02</span></div>
-        <h2>UN PASO MÁS<span class="green-period">.</span></h2>
-        <div class="stepper"><span [class.done]="checkoutStep()>=1">1 <b>DATOS Y ENTREGA</b></span><i></i><span [class.done]="checkoutStep()>=2">2 <b>MEDIO DE PAGO</b></span></div>
+        <button type="button" class="checkout-back" (click)="directThreeCheckout()||checkoutStep()===1 ? goBackToCart() : checkoutStep.set(1)">← {{directThreeCheckout()||checkoutStep()===1?'VOLVER AL CARRITO':'VOLVER A TUS DATOS'}}</button>
+        <div class="checkout-kicker">{{directThreeCheckout()?'COMPRA EN 3 CUOTAS':'FINALIZAR COMPRA'}} <span>/ {{directThreeCheckout()?'01 DE 01':checkoutStep()===1?'01 DE 02':'02 DE 02'}}</span></div>
+        <h2>{{directThreeCheckout()?'FINALIZÁ TU COMPRA':'UN PASO MÁS'}}<span class="green-period">.</span></h2>
+        @if(!directThreeCheckout()){
+          <div class="stepper"><span [class.done]="checkoutStep()>=1">1 <b>DATOS Y ENTREGA</b></span><i></i><span [class.done]="checkoutStep()>=2">2 <b>MEDIO DE PAGO</b></span></div>
+        }
 
-        @if (checkoutStep() === 1) {
+        @if (checkoutStep() === 1 || directThreeCheckout()) {
           <section class="checkout-panel">
             <div class="panel-heading"><span>01</span><div><h3>¿CÓMO TE CONTACTAMOS?</h3><p>Para identificar tu pedido y coordinar todo con vos.</p></div></div>
             <div class="field-grid">
@@ -387,8 +389,16 @@
             }
             <p class="delivery-disclaimer">El costo de envío se coordina con el comercio. El total del checkout no incluye envío.</p>
           </section>
+          @if(directThreeCheckout()){
+            <div class="checkout-finance-disclosure direct-three-order">
+              <span>Tu compra en 3 cuotas</span>
+              <strong>{{currency(checkoutAmount()/3)}} por cuota</strong>
+              <span>Total de productos: {{currency(checkoutAmount())}}</span>
+              <small>Revisá el total y las condiciones financieras antes de confirmar el pago en Payway.</small>
+            </div>
+          }
           @if (error()) { <p class="form-error" role="alert">{{error()}}</p> }
-          <button type="button" class="checkout-next" (click)="nextCheckoutStep()">CONTINUAR AL PAGO <span>→</span></button>
+          <button type="button" class="checkout-next" [disabled]="processingPayment()" (click)="directThreeCheckout()?payThreeDirect():nextCheckoutStep()">{{directThreeCheckout()?(processingPayment()?'CONECTANDO CON PAYWAY…':'PAGAR EN 3 CUOTAS CON PAYWAY'):'CONTINUAR AL PAGO'}} <span>→</span></button>
         } @else {
           <section class="checkout-panel">
             <div class="panel-heading"><span>02</span><div><h3>PAGO CON TARJETA</h3><p>La operación se realiza en la plataforma segura de Payway.</p></div></div>
@@ -448,7 +458,7 @@
           }
         </div>
         <div class="order-totals"><div><span>Subtotal</span><strong>{{currency(store.subtotal())}}</strong></div><div><span>Entrega</span><span>A coordinar</span></div></div>
-        <div class="order-final"><span>{{checkoutStep()===2 && checkoutInstallments()===3?'TOTAL EN 3 CUOTAS':'TOTAL PRODUCTOS'}}</span><strong>{{currency(checkoutStep()===2?checkoutAmount():store.subtotal())}}</strong></div>
+        <div class="order-final"><span>{{(checkoutStep()===2||directThreeCheckout()) && checkoutInstallments()===3?'TOTAL EN 3 CUOTAS':'TOTAL PRODUCTOS'}}</span><strong>{{currency((checkoutStep()===2||directThreeCheckout())?checkoutAmount():store.subtotal())}}</strong></div>
         <p>La entrega puede tener un costo adicional que se coordinará con el comercio.</p>
         <button type="button" (click)="goBackToCart()">← EDITAR CARRITO</button>
       </aside>
