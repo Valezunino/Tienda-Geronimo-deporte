@@ -399,6 +399,10 @@ export class App {
     }
     if(this.processingPayment())return;
     if(!this.store.cartItems().length){this.error.set('El carrito está vacío.');return}
+    // Advertencia solo al propietario, fuera del checkout comercial.
+    // El ensayo de 3 cuotas puede generar un cobro real, no un pago ficticio.
+    if(this.checkoutInstallments()===3 && this.pilotThree() &&
+      !window.confirm('Vas a abrir el checkout real de Payway en 3 cuotas. Revisá el importe y el plan antes de confirmar cualquier pago. ¿Continuar?'))return;
     const customer={name:this.buyer.name.trim(),email:this.buyer.email.trim(),phone:this.buyer.phone.trim()};
     const items=this.store.cartItems().map(({variant,qty})=>({id:variant.id,qty}));
     const delivery={method:this.delivery(),address:this.delivery()==='coordinar'?this.buyer.address.trim():'',
