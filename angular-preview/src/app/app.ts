@@ -23,6 +23,8 @@ export class App {
   readonly store = inject(StoreService);
   private readonly http = inject(HttpClient);
   readonly paymentEnabled = signal(false);
+  readonly pilotThree = signal(false);
+  readonly canCheckoutThree = computed(() => this.threeFinancing().available || (this.paymentEnabled() && this.pilotThree() && this.threeQuote().enabled));
   readonly threeFinancing = signal<ThreeFinancing>({available:false,percentage:null,tea:null,cft:null});
   readonly threeQuote = signal<ThreeQuote>({enabled:false,percentage:null});
   readonly canShowThree = computed(() => this.threeFinancing().available || this.threeQuote().enabled);
@@ -83,9 +85,16 @@ export class App {
         this.threeQuote.set({enabled:false,percentage:null});
       }
     });
-    this.http.get<{enabled:boolean,mode:string}>('/api/checkout').subscribe({
-      next: data => this.paymentEnabled.set(data.enabled===true && (data.mode==='live'||data.mode==='pilot_real') && this.isPublicDomain),
-      error: () => this.paymentEnabled.set(false)
+    this.http.get<{enabled:boolean,mode:string,pilotThree?:boolean}>('/api/checkout').subscribe({
+      next:data=>{
+        const enabled=data.enabled===true && (data.mode==='live'||data.mode==='pilot_real') && this.isPublicDomain;
+        this.paymentEnabled.set(enabled);
+        this.pilotThree.set(enabled && data.pilotThree===true && data.mode==='pilot_real');
+      },
+      error:()=>{
+        this.paymentEnabled.set(false);
+        this.pilotThree.set(false);
+      }
     });
     const params = new URLSearchParams(location.search);
     const order = params.get('order');
@@ -363,13 +372,29 @@ export class App {
     ].filter(Boolean).join('\n');
     window.open('https://wa.me/5492475481901?text='+encodeURIComponent(lines),'_blank','noopener,noreferrer');
   }
+  tryThreeCheckout():void {
+    if(!this.canCheckoutThree()){
+      this.store.notify('La compra en 3 cuotas todavía no está habilitada.');
+      return;
+    }
+    const variant=this.selectedVariant();
+    if(!variant)return;
+    if(this.store.add(variant)){
+      this.productOpen.set(null);
+      this.cartOpen.set(false);
+      this.checkoutOpen.set(true);
+      this.checkoutStep.set(1);
+      this.checkoutInstallments.set(3);
+      this.error.set('');
+    }
+  }
   async payWithPayway(): Promise<void> {
     if(!this.paymentEnabled()||!this.isPublicDomain){
       this.error.set('Payway todavía no está habilitado en esta versión. No se generó ningún cobro.');
       return;
     }
-    if(this.checkoutInstallments()===3&&!this.threeFinancing().available){
-      this.error.set('Las 3 cuotas aún no están habilitadas en Payway. Elegí 1 pago.');
+    if(this.checkoutInstallments()===3&&!this.canCheckoutThree()){
+      this.error.set('Las 3 cuotas aún requieren validación. No se generó ningún cobro.');
       return;
     }
     if(this.processingPayment())return;

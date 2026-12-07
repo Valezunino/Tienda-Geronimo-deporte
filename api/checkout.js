@@ -1,11 +1,12 @@
 const { randomUUID } = require('node:crypto');
 const { neon } = require('@neondatabase/serverless');
 const { identity } = require('./_auth');
-const { financing, financeUnitCents } = require('./_financing');
+const { financing, configuredQuote, financeUnitCents } = require('./_financing');
 // En modo piloto únicamente la sesión propietaria puede iniciar pagos reales; el importe siempre se recalcula en Neon.
 const live = () => process.env.VERCEL_ENV === 'production';
 const pilot = () => live() && process.env.PAYWAY_MODE === 'pilot';
 const publicLive = () => live() && process.env.PAYWAY_MODE === 'live';
+const ownerPilot = req => pilot() && identity(req)?.role === 'owner';
 const cfg = () => live() ? {
   gateway:'https://ventasonline.payway.com.ar/api/v1/checkout-payment-button/link',
   publicKey:process.env.PAYWAY_PROD_PUBLIC_KEY,privateKey:process.env.PAYWAY_PROD_PRIVATE_KEY,
@@ -29,7 +30,10 @@ const run = (sql,statement,args=[]) => sql.query(statement,args);
 
 module.exports = async function checkout(req,res) {
   res.setHeader('Cache-Control','no-store');
-  if(req.method==='GET')return res.status(200).json({enabled:ready(req),mode:publicLive()?'live':(live()?'pilot_real':'sandbox')});
+  if(req.method==='GET')return res.status(200).json({
+    enabled:ready(req),mode:publicLive()?'live':(live()?'pilot_real':'sandbox'),
+    pilotThree:ready(req) && ownerPilot(req)
+  });
   if(req.method!=='POST')return res.status(405).json({error:'Método no permitido.'});
   if(!ready(req))return res.status(503).json({error:live()?'El pago con tarjeta todavía no está disponible. Podés consultar por WhatsApp.':'El checkout de prueba no está habilitado.'});
   const host=String(process.env.VERCEL_URL||'');
@@ -77,15 +81,20 @@ module.exports = async function checkout(req,res) {
     // con el importe enviado a Payway y luego registrado en venta e inventario.
     // Solo se habilita tras homologación comercial, técnica y de CFT con Payway.
     const three=installments===3?await financing(sql):null;
-    if(installments===3&&!three?.available)
-      return res.status(409).json({error:'La financiación en 3 cuotas todavía no está habilitada. Podés elegir 1 pago.'});
+    // Ensayo restringido: la cuenta propietaria puede generar un link Payway
+    // real de 3 cuotas aun sin confirmar TEA/CFT; el público NO puede.
+    const pilotQuote=installments===3&&!three?.available&&ownerPilot(req)
+      ?await configuredQuote(sql):null;
+    if(installments===3&&!three?.available&&!pilotQuote?.enabled)
+      return res.status(409).json({error:'Las 3 cuotas aún requieren confirmación. El pago público no está habilitado.'});
+    const threeRate=three?.available?three.percentage:pilotQuote?.percentage;
     let cents=0;const detail=[];
     for(const p of rows){
       const qty=selected.get(Number(p.id));
       if(Number(p.stock)<qty)return res.status(409).json({error:'Stock insuficiente para '+p.name+' · '+(p.sizes||'Único')});
       const price=Number(p.offer_price)>0?Number(p.offer_price):Number(p.price);
       const cashUnitCents=Math.round(price*100);
-      const unitCents=installments===3?financeUnitCents(cashUnitCents,three.percentage):cashUnitCents;
+      const unitCents=installments===3?financeUnitCents(cashUnitCents,threeRate):cashUnitCents;
       if(!Number.isSafeInteger(unitCents)||unitCents<=0)return res.status(409).json({error:'Un producto no tiene precio válido.'});
       cents+=unitCents*qty;
       detail.push({id:Number(p.id),name:p.name,size:p.sizes||'',color:p.colors||'',qty,unitCents});
@@ -149,7 +158,7 @@ module.exports = async function checkout(req,res) {
     }
     await run(sql,"UPDATE online_payway_orders SET status='link_created',gateway_payment_id=$2,gateway_operation_id=$3 WHERE id=$1",
       [id,paymentId||paymentUrl,operationId]);
-    return res.status(200).json({ok:true,mode:publicLive()?'live':config.mode,payment_url:paymentUrl,order_id:id,total:cents/100});
+    return res.status(200).json({ok:true,mode:publicLive()?'live':config.mode,payment_url:paymentUrl,order_id:id,total:cents/100,installments,pilot:installments===3&&!three?.available});
   }catch{
     return res.status(500).json({error:'No pudimos preparar la compra. Revisá los datos e intentá nuevamente.'});
   }

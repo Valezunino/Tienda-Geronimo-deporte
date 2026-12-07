@@ -10,6 +10,15 @@ const threeVerified=(env=process.env)=>{
     &&Number.isFinite(cft)&&cft>=0&&cft<=1000;
 };
 const unavailable=()=>({available:false,percentage:null,tea:null,cft:null});
+// Configuración comercial válida para un ensayo REAL, solo con sesión propietaria.
+// No implica que la TEA/CFT ni la modalidad estén homologadas en el checkout.
+async function configuredQuote(sql) {
+  const rows=await sql`SELECT enabled,surcharge_percent FROM store_financing_settings WHERE installments=3 LIMIT 1`;
+  const p=rows?.[0],percentage=Number(p?.surcharge_percent);
+  if(p?.enabled!==true||!Number.isFinite(percentage)||percentage<0||percentage>100)
+    return {enabled:false,percentage:null};
+  return {enabled:true,percentage};
+}
 async function financing(sql,env=process.env){
   if(!threeVerified(env))return unavailable();
   const rows=await sql`SELECT surcharge_percent,enabled
@@ -26,4 +35,4 @@ function financeUnitCents(unitCents,percent){
   if(!Number.isSafeInteger(financed)||financed<=0)throw new Error('Importe financiado inválido');
   return financed;
 }
-module.exports={financing,financeUnitCents,threeVerified,unavailable};
+module.exports={financing,configuredQuote,financeUnitCents,threeVerified,unavailable};
