@@ -261,9 +261,9 @@
         <strong>{{currency(selectedCashPrice())}}</strong>
       </div>
       <div class="credit-price-option">
-        <span><b>3 cuotas</b><small>{{threeFinancing().available?'Financiación disponible':'Consultar condiciones con Payway'}}</small></span>
+        <span><b>3 cuotas</b><small>Con tarjeta de crédito</small></span>
         @if(canShowThree()){
-          <strong>{{currency(threePayment(selectedCashPrice())!)}} <small>{{threeFinancing().available?'por cuota':'por cuota (estimado)'}}</small></strong>
+          <strong>{{currency(threePayment(selectedCashPrice())!)}} <small>por cuota</small></strong>
         } @else {
           <span class="credit-not-active">Consultar por WhatsApp</span>
         }
@@ -275,15 +275,13 @@
       } @else {
         <div class="credit-finance-disclosure">
           @if(canShowThree()){
-            <span>Total estimado: {{currency(threeTotal(selectedCashPrice())!)}}</span>
-            <small>Simulación con recargo comercial de {{threeQuote().percentage}}%. No es una oferta de financiación confirmada.</small>
+            <span><strong>Precio total en 3 cuotas: {{currency(threeTotal(selectedCashPrice())!)}}</strong></span>
           }
-          <span>El comercio confirmará el precio definitivo y CFT antes de emitir el link de Payway.</span>
+          <small class="finance-brief-note">Las condiciones y el importe final se verifican antes de pagar en Payway.</small>
           @if(pilotThree()){
-            <span>Prueba interna del propietario: el enlace es REAL y se debe revisar antes de confirmar un pago.</span>
-            <button type="button" class="credit-finance-link" (click)="tryThreeCheckout()">PROBAR CHECKOUT DE 3 CUOTAS ↗</button>
+            <button type="button" class="credit-finance-link" (click)="tryThreeCheckout()">CONTINUAR CON PAYWAY ↗</button>
           } @else {
-            <a class="credit-finance-link" [href]="productThreeLink()" target="_blank" rel="noopener noreferrer">SOLICITAR LINK DE PAGO EN 3 CUOTAS ↗</a>
+            <a class="credit-finance-link" [href]="productThreeLink()" target="_blank" rel="noopener noreferrer">CONSULTAR FINANCIACIÓN ↗</a>
           }
         </div>
       }
@@ -396,7 +394,7 @@
             <div class="panel-heading"><span>02</span><div><h3>PAGO CON TARJETA</h3><p>La operación se realiza en la plataforma segura de Payway.</p></div></div>
             <div class="payment-option-real">
               <span class="payment-card-icon" aria-hidden="true">▤</span>
-              <span><strong>Tarjeta de crédito o débito</strong><small>{{checkoutInstallments()===3&&!canCheckoutThree()?'Solicitá por WhatsApp un link de pago de Payway; no se realiza ningún cobro aquí.':'Serás redirigido a Payway para completar el pago, si está habilitado.'}}</small></span>
+              <span><strong>Tarjeta de crédito o débito</strong><small>{{paymentEnabled()?'Completá tu compra en el sitio seguro de Payway.':'Consultá las opciones disponibles para finalizar tu compra.'}}</small></span>
               <span class="payment-option-check" aria-hidden="true">✓</span>
             </div>
             <div class="checkout-installment-selector" role="radiogroup" aria-label="Elegí cómo pagar con tarjeta">
@@ -407,8 +405,8 @@
               <button type="button" role="radio" [attr.aria-checked]="checkoutInstallments()===3" [class.selected]="checkoutInstallments()===3" [disabled]="!canShowThree()" (click)="selectCheckoutInstallments(3)">
                 <strong>3 cuotas</strong>
                 @if(canShowThree()){
-                  <span>{{currency(checkoutAmount()/3)}} por cuota {{threeFinancing().available?'':'(estimado)'}}</span>
-                  <small>Total {{threeFinancing().available?'':'estimado '}}{{currency(checkoutAmount())}}</small>
+                  <span>{{currency(checkoutAmount()/3)}} por cuota</span>
+                  <small>Total {{currency(checkoutAmount())}}</small>
                 } @else {
                   <span>Consultar condiciones</span><small>Solicitá un link de Payway</small>
                 }
@@ -417,20 +415,21 @@
             @if(checkoutInstallments()===3 && threeFinancing().available){
               <div class="checkout-finance-disclosure"><span>Precio total financiado {{currency(checkoutAmount())}}</span><small>TEA {{threeFinancing().tea}}%</small><strong>COSTO FINANCIERO TOTAL (CFT): {{threeFinancing().cft}}%</strong><p>Verificá las condiciones con Payway antes de confirmar.</p></div>
             } @else if(checkoutInstallments()===3){
-              <div class="checkout-finance-disclosure"><span>Simulación del comercio: {{currency(checkoutAmount())}}</span><small>Recargo orientativo de {{threeQuote().percentage}}%, sujeto a confirmación</small><p>El comercio debe confirmar precio definitivo, TEA y CFT con Payway antes del cobro. La compra no queda confirmada al enviar la consulta.</p></div>
+              <div class="checkout-finance-disclosure">
+                <span>3 cuotas de {{currency(checkoutAmount()/3)}}</span>
+                <strong>Total de la compra: {{currency(checkoutAmount())}}</strong>
+                <small>Importes calculados según el precio del comercio. Verificá el total y las condiciones definitivas antes de pagar en Payway.</small>
+              </div>
             } @else {
-              <p class="payment-conditions">1 pago con tarjeta: mismo precio de contado. Las 3 cuotas se coordinan mediante un link de pago emitido por el comercio.</p>
+              <p class="payment-conditions">1 pago con tarjeta al mismo precio de contado.</p>
             }
-            <p class="payment-security">Los datos de tu tarjeta se ingresan únicamente en Payway. Nunca los enviamos por WhatsApp.</p>
+            <p class="payment-security">Tus datos de tarjeta se ingresan únicamente en la plataforma segura de Payway.</p>
           </section>
           @if(error()){<p class="form-error" role="alert">{{error()}}</p>}
           @if(checkoutInstallments()===3 && !canCheckoutThree()){
             <button type="button" class="checkout-next" (click)="requestPaymentLink()">SOLICITAR LINK DE PAGO EN 3 CUOTAS <span>↗</span></button>
           } @else if(paymentEnabled()){
-            @if(checkoutInstallments()===3 && pilotThree()){
-              <p class="payment-conditions"><strong>PRUEBA INTERNA · COBRO REAL:</strong> al continuar se abrirá Payway con 3 cuotas y el recargo configurado. La operación no queda aprobada hasta que Payway la confirme.</p>
-            }
-            <button type="button" class="checkout-next" [disabled]="processingPayment()" (click)="payWithPayway()">{{processingPayment()?'GENERANDO PAGO SEGURO…':'IR A PAGAR CON PAYWAY'}} <span>↗</span></button>
+            <button type="button" class="checkout-next" [disabled]="processingPayment()" (click)="payWithPayway()">{{processingPayment()?'CONECTANDO CON PAYWAY…':'CONTINUAR CON PAYWAY'}} <span>↗</span></button>
           } @else {
             <p class="checkout-help-note">Para finalizar tu pedido, solicitá al comercio un link seguro de Payway.</p>
             <button type="button" class="checkout-next" (click)="requestPaymentLink()">SOLICITAR LINK DE PAGO POR WHATSAPP <span>↗</span></button>
@@ -449,7 +448,7 @@
           }
         </div>
         <div class="order-totals"><div><span>Subtotal</span><strong>{{currency(store.subtotal())}}</strong></div><div><span>Entrega</span><span>A coordinar</span></div></div>
-        <div class="order-final"><span>{{checkoutStep()===2 && checkoutInstallments()===3?(threeFinancing().available?'TOTAL FINANCIADO':'TOTAL ESTIMADO EN 3 CUOTAS'):'TOTAL PRODUCTOS'}}</span><strong>{{currency(checkoutStep()===2?checkoutAmount():store.subtotal())}}</strong></div>
+        <div class="order-final"><span>{{checkoutStep()===2 && checkoutInstallments()===3?'TOTAL EN 3 CUOTAS':'TOTAL PRODUCTOS'}}</span><strong>{{currency(checkoutStep()===2?checkoutAmount():store.subtotal())}}</strong></div>
         <p>La entrega puede tener un costo adicional que se coordinará con el comercio.</p>
         <button type="button" (click)="goBackToCart()">← EDITAR CARRITO</button>
       </aside>
