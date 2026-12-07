@@ -36,15 +36,21 @@ export class App {
     const quote=this.threeQuote();
     return quote.enabled?quote.percentage:null;
   }
-  readonly checkoutAmount = computed(() => {
+  // Valor real de la alternativa "3 cuotas", independiente de cuál está seleccionada.
+  // Aplica el recargo configurado a cada variante; el backend utiliza el mismo redondeo.
+  readonly threeCheckoutTotal = computed<number|null>(() => {
     const rate=this.threeRate();
-    if(this.checkoutInstallments()!==3||rate===null) return this.store.subtotal();
+    if(rate===null)return null;
     const cents=this.store.cartItems().reduce((sum,line)=>{
       const cashCents=Math.round((line.variant.offer>0?line.variant.offer:line.variant.price)*100);
       return sum+Math.round(cashCents*(100+rate)/100)*line.qty;
     },0);
     return cents/100;
   });
+  // Solo el resumen del pedido refleja la modalidad elegida.
+  readonly checkoutAmount = computed(() =>
+    this.checkoutInstallments()===3 ? (this.threeCheckoutTotal()??this.store.subtotal()) : this.store.subtotal()
+  );
   selectCheckoutInstallments(count:1|3):void {
     if(count===3&&!this.canShowThree())return;
     this.checkoutInstallments.set(count);

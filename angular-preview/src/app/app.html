@@ -415,8 +415,8 @@
               <button type="button" role="radio" [attr.aria-checked]="checkoutInstallments()===3" [class.selected]="checkoutInstallments()===3" [disabled]="!canShowThree()" (click)="selectCheckoutInstallments(3)">
                 <strong>3 cuotas</strong>
                 @if(canShowThree()){
-                  <span>{{currency(checkoutAmount()/3)}} por cuota</span>
-                  <small>Total {{currency(checkoutAmount())}}</small>
+                  <span>{{currency(threeCheckoutTotal()!/3)}} por cuota</span>
+                  <small>Total {{currency(threeCheckoutTotal()!)}}</small>
                 } @else {
                   <span>Consultar condiciones</span><small>Solicitá un link de Payway</small>
                 }
