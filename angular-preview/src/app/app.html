@@ -271,8 +271,8 @@
       @if(threeFinancing().available){
         <div class="credit-finance-disclosure">
           <span>Precio total financiado {{currency(threeTotal(selectedCashPrice())!)}}</span><small>TEA {{threeFinancing().tea}}%</small><strong>COSTO FINANCIERO TOTAL (CFT) {{threeFinancing().cft}}%</strong>
-          @if(canCheckoutThree()){
-            <button type="button" class="credit-finance-link" (click)="tryThreeCheckout()">COMPRAR EN 3 CUOTAS ↗</button>
+          @if(paymentEnabled()){
+            <button type="button" class="credit-finance-link" (click)="tryThreeCheckout()">ELEGIR CUOTAS Y COMPRAR ↗</button>
           }
         </div>
       } @else {
@@ -281,8 +281,8 @@
             <span><strong>Precio total en 3 cuotas: {{currency(threeTotal(selectedCashPrice())!)}}</strong></span>
           }
           <small class="finance-brief-note">Las condiciones y el importe final se verifican antes de pagar en Payway.</small>
-          @if(canCheckoutThree()){
-            <button type="button" class="credit-finance-link" (click)="tryThreeCheckout()">COMPRAR EN 3 CUOTAS ↗</button>
+          @if(paymentEnabled()){
+            <button type="button" class="credit-finance-link" (click)="tryThreeCheckout()">ELEGIR CUOTAS Y COMPRAR ↗</button>
           } @else {
             <a class="credit-finance-link" [href]="productThreeLink()" target="_blank" rel="noopener noreferrer">CONSULTAR FINANCIACIÓN ↗</a>
           }
@@ -362,7 +362,7 @@
     <div class="container checkout-layout">
       <div class="checkout-work">
         <button type="button" class="checkout-back" (click)="directThreeCheckout()||checkoutStep()===1 ? goBackToCart() : checkoutStep.set(1)">← {{directThreeCheckout()||checkoutStep()===1?'VOLVER AL CARRITO':'VOLVER A TUS DATOS'}}</button>
-        <div class="checkout-kicker">{{directThreeCheckout()?'COMPRA EN 3 CUOTAS':'FINALIZAR COMPRA'}} <span>/ {{directThreeCheckout()?'01 DE 01':checkoutStep()===1?'01 DE 02':'02 DE 02'}}</span></div>
+        <div class="checkout-kicker">{{directThreeCheckout()?'COMPRA CON TARJETA':'FINALIZAR COMPRA'}} <span>/ {{directThreeCheckout()?'01 DE 01':checkoutStep()===1?'01 DE 02':'02 DE 02'}}</span></div>
         <h2>{{directThreeCheckout()?'FINALIZÁ TU COMPRA':'UN PASO MÁS'}}<span class="green-period">.</span></h2>
         @if(!directThreeCheckout()){
           <div class="stepper"><span [class.done]="checkoutStep()>=1">1 <b>DATOS Y ENTREGA</b></span><i></i><span [class.done]="checkoutStep()>=2">2 <b>MEDIO DE PAGO</b></span></div>
@@ -393,15 +393,38 @@
             <p class="delivery-disclaimer">El costo de envío se coordina con el comercio. El total del checkout no incluye envío.</p>
           </section>
           @if(directThreeCheckout()){
-            <div class="checkout-finance-disclosure direct-three-order">
-              <span>Tu compra en 3 cuotas</span>
-              <strong>{{currency(checkoutAmount()/3)}} por cuota</strong>
-              <span>Total de productos: {{currency(checkoutAmount())}}</span>
-              <small>Revisá el total y las condiciones financieras antes de confirmar el pago en Payway.</small>
+            <section class="checkout-panel">
+              <div class="panel-heading"><span>03</span><div><h3>¿CÓMO QUERÉS PAGAR?</h3><p>Elegí 1 pago o cuotas con tarjeta. El pago se hace en Payway.</p></div></div>
+            <div class="checkout-installment-selector" role="radiogroup" aria-label="Elegí cómo pagar con tarjeta">
+              <button type="button" role="radio" [attr.aria-checked]="checkoutInstallments()===1" [class.selected]="checkoutInstallments()===1" (click)="selectCheckoutInstallments(1)">
+                <strong>1 pago</strong><span>{{currency(store.subtotal())}}</span>
+                <small>Igual que al contado</small>
+              </button>
+              <button type="button" role="radio" [attr.aria-checked]="checkoutInstallments()===3" [class.selected]="checkoutInstallments()===3" [disabled]="!canCheckoutThree()" (click)="selectCheckoutInstallments(3)">
+                <strong>3 cuotas</strong>
+                @if(canCheckoutThree()){
+                  <span>{{currency(threeCheckoutTotal()!/3)}} por cuota</span>
+                  <small>Total {{currency(threeCheckoutTotal()!)}}</small>
+                } @else {
+                  <span>Consultar condiciones</span><small>Solicitá un link de Payway</small>
+                }
+              </button>
             </div>
+              @if(checkoutInstallments()===3 && threeFinancing().available){
+                <div class="checkout-finance-disclosure"><span>Precio total financiado {{currency(checkoutAmount())}}</span><small>TEA {{threeFinancing().tea}}%</small><strong>COSTO FINANCIERO TOTAL (CFT): {{threeFinancing().cft}}%</strong></div>
+              } @else if(checkoutInstallments()===3){
+                <div class="checkout-finance-disclosure direct-three-order">
+                  <span>3 cuotas de {{currency(checkoutAmount()/3)}}</span>
+                  <strong>Total de la compra: {{currency(checkoutAmount())}}</strong>
+                  <small>Revisá el total y las condiciones antes de confirmar el pago en Payway.</small>
+                </div>
+              } @else {
+                <p class="payment-conditions">1 pago con tarjeta al mismo precio de contado.</p>
+              }
+            </section>
           }
           @if (error()) { <p class="form-error" role="alert">{{error()}}</p> }
-          <button type="button" class="checkout-next" [disabled]="processingPayment()" (click)="directThreeCheckout()?payThreeDirect():nextCheckoutStep()">{{directThreeCheckout()?(processingPayment()?'CONECTANDO CON PAYWAY…':'PAGAR EN 3 CUOTAS CON PAYWAY'):'CONTINUAR AL PAGO'}} <span>→</span></button>
+          <button type="button" class="checkout-next" [disabled]="processingPayment()" (click)="directThreeCheckout()?payThreeDirect():nextCheckoutStep()">{{directThreeCheckout()?(processingPayment()?'CONECTANDO CON PAYWAY…':(checkoutInstallments()===3?'PAGAR EN 3 CUOTAS CON PAYWAY':'PAGAR EN 1 PAGO CON PAYWAY')):'CONTINUAR AL PAGO'}} <span>→</span></button>
         } @else {
           <section class="checkout-panel">
             <div class="panel-heading"><span>02</span><div><h3>PAGO CON TARJETA</h3><p>La operación se realiza en la plataforma segura de Payway.</p></div></div>

@@ -53,7 +53,7 @@ export class App {
     this.checkoutInstallments()===3 ? (this.threeCheckoutTotal()??this.store.subtotal()) : this.store.subtotal()
   );
   selectCheckoutInstallments(count:1|3):void {
-    if(count===3&&!this.canShowThree())return;
+    if(count===3&&(this.directThreeCheckout()?!this.canCheckoutThree():!this.canShowThree()))return;
     this.checkoutInstallments.set(count);
   }
   threeTotal(price:number):number|null {
@@ -387,8 +387,8 @@ export class App {
     window.open('https://wa.me/5492475481901?text='+encodeURIComponent(lines),'_blank','noopener,noreferrer');
   }
   tryThreeCheckout():void {
-    if(!this.canCheckoutThree()){
-      this.store.notify('La compra en 3 cuotas todavía no está habilitada.');
+    if(!this.paymentEnabled()){
+      this.store.notify('El pago con tarjeta todavía no está habilitado.');
       return;
     }
     const variant=this.selectedVariant();
@@ -398,16 +398,15 @@ export class App {
       this.cartOpen.set(false);
       this.checkoutOpen.set(true);
       this.checkoutStep.set(1);
-      this.checkoutInstallments.set(3);
+      // Preselecciona 3 cuotas si están disponibles; el cliente puede cambiar a 1 pago.
+      this.checkoutInstallments.set(this.canCheckoutThree()?3:1);
       this.directThreeCheckout.set(true);
       this.error.set('');
     }
   }
   async payThreeDirect(): Promise<void> {
     if(this.processingPayment())return;
-    if(!this.directThreeCheckout()||this.checkoutInstallments()!==3){
-      this.error.set('Seleccioná 3 cuotas para continuar.'); return;
-    }
+    if(!this.directThreeCheckout())return;
     this.checkoutStep.set(1);
     this.nextCheckoutStep();
     if(this.checkoutStep()!==2)return;
