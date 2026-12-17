@@ -24,7 +24,8 @@ export class App {
   private readonly http = inject(HttpClient);
   readonly paymentEnabled = signal(false);
   readonly pilotThree = signal(false);
-  readonly canCheckoutThree = computed(() => this.threeFinancing().available || (this.paymentEnabled() && this.pilotThree() && this.threeQuote().enabled));
+  readonly publicThree = signal(false);
+  readonly canCheckoutThree = computed(() => this.paymentEnabled() && (this.threeFinancing().available || ((this.pilotThree() || this.publicThree()) && this.threeQuote().enabled)));
   readonly threeFinancing = signal<ThreeFinancing>({available:false,percentage:null,tea:null,cft:null});
   readonly threeQuote = signal<ThreeQuote>({enabled:false,percentage:null});
   readonly canShowThree = computed(() => this.threeFinancing().available || this.threeQuote().enabled);
@@ -92,15 +93,17 @@ export class App {
         this.threeQuote.set({enabled:false,percentage:null});
       }
     });
-    this.http.get<{enabled:boolean,mode:string,pilotThree?:boolean}>('/api/checkout').subscribe({
+    this.http.get<{enabled:boolean,mode:string,pilotThree?:boolean,publicThree?:boolean}>('/api/checkout').subscribe({
       next:data=>{
         const enabled=data.enabled===true && (data.mode==='live'||data.mode==='pilot_real') && this.isPublicDomain;
         this.paymentEnabled.set(enabled);
         this.pilotThree.set(enabled && data.pilotThree===true && data.mode==='pilot_real');
+        this.publicThree.set(enabled && data.publicThree===true && data.mode==='live');
       },
       error:()=>{
         this.paymentEnabled.set(false);
         this.pilotThree.set(false);
+        this.publicThree.set(false);
       }
     });
     const params = new URLSearchParams(location.search);

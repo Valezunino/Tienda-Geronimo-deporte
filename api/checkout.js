@@ -32,7 +32,8 @@ module.exports = async function checkout(req,res) {
   res.setHeader('Cache-Control','no-store');
   if(req.method==='GET')return res.status(200).json({
     enabled:ready(req),mode:publicLive()?'live':(live()?'pilot_real':'sandbox'),
-    pilotThree:ready(req) && ownerPilot(req)
+    pilotThree:ready(req) && ownerPilot(req),
+    publicThree:ready(req) && publicLive()
   });
   if(req.method!=='POST')return res.status(405).json({error:'Método no permitido.'});
   if(!ready(req))return res.status(503).json({error:live()?'El pago con tarjeta todavía no está disponible. Podés consultar por WhatsApp.':'El checkout de prueba no está habilitado.'});
@@ -81,12 +82,12 @@ module.exports = async function checkout(req,res) {
     // con el importe enviado a Payway y luego registrado en venta e inventario.
     // Solo se habilita tras homologación comercial, técnica y de CFT con Payway.
     const three=installments===3?await financing(sql):null;
-    // Ensayo restringido: la cuenta propietaria puede generar un link Payway
-    // real de 3 cuotas aun sin confirmar TEA/CFT; el público NO puede.
-    const pilotQuote=installments===3&&!three?.available&&ownerPilot(req)
+    // Sin TEA/CFT cargadas se usa el recargo configurado en el panel:
+    // en modo live para todo el público, en modo piloto solo para la cuenta propietaria.
+    const pilotQuote=installments===3&&!three?.available&&(publicLive()||ownerPilot(req))
       ?await configuredQuote(sql):null;
     if(installments===3&&!three?.available&&!pilotQuote?.enabled)
-      return res.status(409).json({error:'Las 3 cuotas aún requieren confirmación. El pago público no está habilitado.'});
+      return res.status(409).json({error:'El pago en 3 cuotas no está disponible en este momento. Podés pagar en 1 pago.'});
     const threeRate=three?.available?three.percentage:pilotQuote?.percentage;
     let cents=0;const detail=[];
     for(const p of rows){

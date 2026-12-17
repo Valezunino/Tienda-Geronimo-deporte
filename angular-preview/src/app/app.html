@@ -271,6 +271,9 @@
       @if(threeFinancing().available){
         <div class="credit-finance-disclosure">
           <span>Precio total financiado {{currency(threeTotal(selectedCashPrice())!)}}</span><small>TEA {{threeFinancing().tea}}%</small><strong>COSTO FINANCIERO TOTAL (CFT) {{threeFinancing().cft}}%</strong>
+          @if(canCheckoutThree()){
+            <button type="button" class="credit-finance-link" (click)="tryThreeCheckout()">COMPRAR EN 3 CUOTAS ↗</button>
+          }
         </div>
       } @else {
         <div class="credit-finance-disclosure">
@@ -278,7 +281,7 @@
             <span><strong>Precio total en 3 cuotas: {{currency(threeTotal(selectedCashPrice())!)}}</strong></span>
           }
           <small class="finance-brief-note">Las condiciones y el importe final se verifican antes de pagar en Payway.</small>
-          @if(pilotThree()){
+          @if(canCheckoutThree()){
             <button type="button" class="credit-finance-link" (click)="tryThreeCheckout()">COMPRAR EN 3 CUOTAS ↗</button>
           } @else {
             <a class="credit-finance-link" [href]="productThreeLink()" target="_blank" rel="noopener noreferrer">CONSULTAR FINANCIACIÓN ↗</a>
