@@ -72,7 +72,8 @@ export class App {
   readonly processingPayment = signal(false);
   readonly paymentStatus = signal('');
   readonly paymentOrderId = signal('');
-  readonly isPublicDomain = location.hostname === 'tienda-geronimo-deporte.vercel.app';
+  // Pagos solo desde la dirección principal (vercel.app o el dominio de SITE_DOMAIN), nunca desde revisiones.
+  isPublicDomain = location.hostname === 'tienda-geronimo-deporte.vercel.app';
   constructor() {
     this.http.get<{installments:number[],three:ThreeFinancing,quote?:ThreeQuote}>('/api/financing').subscribe({
       next:data=>{
@@ -93,8 +94,9 @@ export class App {
         this.threeQuote.set({enabled:false,percentage:null});
       }
     });
-    this.http.get<{enabled:boolean,mode:string,pilotThree?:boolean,publicThree?:boolean}>('/api/checkout').subscribe({
+    this.http.get<{enabled:boolean,mode:string,pilotThree?:boolean,publicThree?:boolean,siteDomain?:string}>('/api/checkout').subscribe({
       next:data=>{
+        if(typeof data.siteDomain==='string' && location.hostname===data.siteDomain.toLowerCase())this.isPublicDomain=true;
         const enabled=data.enabled===true && (data.mode==='live'||data.mode==='pilot_real') && this.isPublicDomain;
         this.paymentEnabled.set(enabled);
         this.pilotThree.set(enabled && data.pilotThree===true && data.mode==='pilot_real');

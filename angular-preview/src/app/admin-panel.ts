@@ -18,7 +18,8 @@ interface AuditEntry {id:number;actor:string;action:string;detail:string;created
 export class AdminPanel {
   private http=inject(HttpClient);
   // El prototipo consulta datos reales, pero no debe permitir cambios al servidor de producción.
-  readonly restrictedPreview = location.hostname !== 'tienda-geronimo-deporte.vercel.app';
+  // Solo se permiten cambios desde la dirección principal (vercel.app o el dominio de SITE_DOMAIN).
+  readonly restrictedPreview = signal(location.hostname !== 'tienda-geronimo-deporte.vercel.app');
   readonly authenticated=signal(false);
   readonly busy=signal(false);
   readonly section=signal<Section>('resumen');
@@ -81,7 +82,7 @@ export class AdminPanel {
     return firstValueFrom(this.http.get<T>(url,{withCredentials:true}));
   }
   private async request<T>(method:'POST'|'DELETE',url:string,data:unknown):Promise<T>{
-    if(this.restrictedPreview)throw new Error('No se permiten cambios desde una dirección de revisión. Entrá al dominio principal de la tienda.');
+    if(this.restrictedPreview())throw new Error('No se permiten cambios desde una dirección de revisión. Entrá al dominio principal de la tienda.');
     return firstValueFrom(this.http.request<T>(method,url,{body:data,withCredentials:true}));
   }
   can(permission:string):boolean {return this.role()==='owner'||this.perms().includes('*')||this.perms().includes(permission);}
@@ -90,7 +91,12 @@ export class AdminPanel {
   }
   async probe(){
     try {
-      if(this.restrictedPreview)return; // El ingreso a producción solo se realiza desde el dominio principal.
+      if(this.restrictedPreview()){
+        // Habilita el panel también en el dominio propio configurado en SITE_DOMAIN.
+        const site=await this.fetch<{siteDomain?:string}>('/api/checkout');
+        if(typeof site?.siteDomain==='string' && location.hostname===site.siteDomain.toLowerCase())this.restrictedPreview.set(false);
+      }
+      if(this.restrictedPreview())return; // El ingreso a producción solo se realiza desde el dominio principal.
       const session=await this.fetch<{authenticated:boolean;role:string;permissions:string[]}>('/api/admin/session');
       if(!session.authenticated)return;
       this.role.set(session.role);
@@ -100,7 +106,7 @@ export class AdminPanel {
     }catch{this.authenticated.set(false);}
   }
   async signIn(){
-    if(this.restrictedPreview){this.error.set('Por seguridad, iniciá sesión únicamente en el dominio principal de Gerónimo Deportes.');return;}
+    if(this.restrictedPreview()){this.error.set('Por seguridad, iniciá sesión únicamente en el dominio principal de Gerónimo Deportes.');return;}
     if(!this.login.email||!this.login.password){this.error.set('Ingresá tu correo y contraseña.');return;}
     this.busy.set(true);this.error.set('');
     try{
@@ -157,7 +163,7 @@ export class AdminPanel {
     this.products.set(data.products||[]);
   }
   async execute(operation:()=>Promise<unknown>,success:string,section:Section=this.section()){
-    if(this.restrictedPreview){this.error.set('No se permiten modificaciones desde un despliegue de revisión.');return}
+    if(this.restrictedPreview()){this.error.set('No se permiten modificaciones desde un despliegue de revisión.');return}
     this.busy.set(true);this.error.set('');this.message.set('');
     try{await operation();this.message.set(success);await this.changeSection(section);this.message.set(success)}
     catch(e){this.error.set(this.errorMessage(e))}

@@ -2,6 +2,7 @@ const { randomUUID } = require('node:crypto');
 const { neon } = require('@neondatabase/serverless');
 const { identity } = require('./_auth');
 const { financing, configuredQuote, financeUnitCents } = require('./_financing');
+const { siteDomain } = require('./_site');
 // En modo piloto únicamente la sesión propietaria puede iniciar pagos reales; el importe siempre se recalcula en Neon.
 const live = () => process.env.VERCEL_ENV === 'production';
 const pilot = () => live() && process.env.PAYWAY_MODE === 'pilot';
@@ -33,7 +34,8 @@ module.exports = async function checkout(req,res) {
   if(req.method==='GET')return res.status(200).json({
     enabled:ready(req),mode:publicLive()?'live':(live()?'pilot_real':'sandbox'),
     pilotThree:ready(req) && ownerPilot(req),
-    publicThree:ready(req) && publicLive()
+    publicThree:ready(req) && publicLive(),
+    siteDomain:siteDomain()
   });
   if(req.method!=='POST')return res.status(405).json({error:'Método no permitido.'});
   if(!ready(req))return res.status(503).json({error:live()?'El pago con tarjeta todavía no está disponible. Podés consultar por WhatsApp.':'El checkout de prueba no está habilitado.'});
@@ -104,7 +106,7 @@ module.exports = async function checkout(req,res) {
     const id=randomUUID();
     await run(sql,"INSERT INTO online_payway_orders(id,status,total_cents,items,payway_environment,buyer_name,buyer_email,buyer_phone,delivery_method,delivery_address,delivery_city,delivery_zip) VALUES($1,'initiated',$2,$3::jsonb,$4,$5,$6,$7,$8,$9,$10,$11)",
       [id,cents,JSON.stringify(detail),publicLive()?'live':config.mode,buyerName,buyerEmail,buyerPhone,deliveryMethod,deliveryAddress,deliveryCity,deliveryZip]);
-    const base=live()?'https://tienda-geronimo-deporte.vercel.app':'https://'+host;
+    const base=live()?'https://'+siteDomain():'https://'+host;
     const payload={
       origin_platform:'Web Geronimo Deportes',currency:'ARS',
       products:detail.map(p=>({id:p.id,value:p.unitCents/100,
