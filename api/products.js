@@ -52,7 +52,7 @@ module.exports = async function handler(req, res) {
         const images=gallery?[...gallery.photos]:[];
         if(fallback&&(!gallery||!gallery.hashes.has(p.primary_image_hash)))images.push(fallback);
         const {primary_image_hash,...publicProduct}=p;
-        return {...publicProduct,images,offer_price:offerMap.get(`${String(p.name).toLocaleLowerCase()}|${String(p.category).toLocaleLowerCase()}`)||null,image:fallback};
+        return {...publicProduct,images,offer_price:(o=>o>0&&o<Number(p.price)?o:null)(offerMap.get(`${String(p.name).toLocaleLowerCase()}|${String(p.category).toLocaleLowerCase()}`)),image:fallback};
       }) });
     }
     if (req.method === 'DELETE') {
@@ -151,10 +151,37 @@ module.exports = async function handler(req, res) {
       return { code:String(p.code||'').trim().slice(0,64), name: name.slice(0,160), category: category.slice(0,80), price, description:String(p.description||'').slice(0,2000), sizes:String(p.sizes||'').slice(0,300), colors:String(p.colors||'').slice(0,300), stock, image:String(p.image||'').slice(0,1500), tag:String(p.tag||'').slice(0,80) };
     });
     const codes=new Set(); for(const p of clean){const key=p.code.toLocaleLowerCase();if(key&&codes.has(key))throw new Error('Hay códigos de producto repetidos en el archivo.');if(key)codes.add(key)}
-    const statements = [sql`DELETE FROM products`,sql`DELETE FROM product_gallery`, ...clean.map(p => sql`INSERT INTO products (code,name, category, price, description, sizes, colors, stock, image, tag, active) VALUES (${p.code},${p.name},${p.category},${p.price},${p.description},${p.sizes},${p.colors},${p.stock},${p.image},${p.tag},${Boolean(p.image)})` )];
-    await sql.transaction(statements);
+    // Nunca borrar filas: las ventas, movimientos de stock y pedidos online
+    // apuntan a products.id. Se actualiza lo que ya existe (por código, o por
+    // nombre+categoría+talle+color si no tiene código), se agrega lo nuevo y lo
+    // que no vino en el archivo se da de baja lógica (deleted_at). Las fotos de
+    // la galería se conservan.
+    const existing = await sql`SELECT id, code, name, category, sizes, colors FROM products WHERE deleted_at IS NULL ORDER BY id`;
+    const low = v => String(v||'').trim().toLocaleLowerCase();
+    const variantKey = p => [p.name,p.category,p.sizes,p.colors].map(low).join('|');
+    const byCode = new Map(), byVariant = new Map();
+    for (const e of existing) {
+      if (low(e.code) && !byCode.has(low(e.code))) byCode.set(low(e.code), Number(e.id));
+      if (!byVariant.has(variantKey(e))) byVariant.set(variantKey(e), Number(e.id));
+    }
+    const used = new Set(), updates = [], inserts = [];
+    for (const p of clean) {
+      let id = low(p.code) ? byCode.get(low(p.code)) : undefined;
+      if (id === undefined) id = byVariant.get(variantKey(p));
+      if (id !== undefined && !used.has(id)) { used.add(id); updates.push({ id, ...p }); }
+      else inserts.push(p);
+    }
+    const retired = existing.map(e => Number(e.id)).filter(id => !used.has(id));
+    const statements = [
+      ...updates.map(p => sql`UPDATE products SET code=${p.code}, name=${p.name}, category=${p.category}, price=${p.price}, description=${p.description}, sizes=${p.sizes}, colors=${p.colors}, stock=${p.stock}, image=CASE WHEN ${p.image}='' THEN image ELSE ${p.image} END, tag=${p.tag}, active=(CASE WHEN ${p.image}='' THEN image ELSE ${p.image} END)<>'', updated_at=NOW() WHERE id=${p.id}`),
+      ...inserts.map(p => sql`INSERT INTO products (code,name, category, price, description, sizes, colors, stock, image, tag, active) VALUES (${p.code},${p.name},${p.category},${p.price},${p.description},${p.sizes},${p.colors},${p.stock},${p.image},${p.tag},${Boolean(p.image)})`),
+      ...(retired.length ? [sql`UPDATE products SET active=FALSE, deleted_at=NOW(), updated_at=NOW() WHERE id = ANY(${retired}::bigint[]) AND deleted_at IS NULL`] : [])
+    ];
+    if (statements.length) await sql.transaction(statements);
     const actor=identity(req)?.email||'usuario';
-    await sql`INSERT INTO admin_audit(actor,action,detail) VALUES(${actor},'products.import',${`Importó ${clean.length} productos`})`;
-    return res.status(200).json({ ok:true, count:clean.length });
+    await sql`INSERT INTO admin_audit(actor,action,detail) VALUES(${actor},'products.import',${`Importó ${clean.length} productos: ${updates.length} actualizados, ${inserts.length} nuevos, ${retired.length} dados de baja`})`;
+    return res.status(200).json({ ok:true, count:clean.length, updated:updates.length, created:inserts.length, retired:retired.length });
   } catch (e) { return res.status(400).json({ error:e.message || 'No se pudo procesar el catálogo.' }); }
 };
+// Revalida la sesión del panel contra la base antes de atender la petición.
+module.exports=require('./_auth').withSession(module.exports);

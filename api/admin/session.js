@@ -11,3 +11,5 @@ module.exports = (req,res) => {
     permissions:Array.isArray(user.permissions)?user.permissions:[]
   });
 };
+// Revalida la sesión del panel contra la base antes de atender la petición.
+module.exports=require('../_auth').withSession(module.exports);

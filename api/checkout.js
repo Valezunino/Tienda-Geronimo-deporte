@@ -95,7 +95,8 @@ module.exports = async function checkout(req,res) {
     for(const p of rows){
       const qty=selected.get(Number(p.id));
       if(Number(p.stock)<qty)return res.status(409).json({error:'Stock insuficiente para '+p.name+' · '+(p.sizes||'Único')});
-      const price=Number(p.offer_price)>0?Number(p.offer_price):Number(p.price);
+      // La oferta solo se aplica si baja el precio de esta variante.
+      const price=Number(p.offer_price)>0&&Number(p.offer_price)<Number(p.price)?Number(p.offer_price):Number(p.price);
       const cashUnitCents=Math.round(price*100);
       const unitCents=installments===3?financeUnitCents(cashUnitCents,threeRate):cashUnitCents;
       if(!Number.isSafeInteger(unitCents)||unitCents<=0)return res.status(409).json({error:'Un producto no tiene precio válido.'});
@@ -166,3 +167,5 @@ module.exports = async function checkout(req,res) {
     return res.status(500).json({error:'No pudimos preparar la compra. Revisá los datos e intentá nuevamente.'});
   }
 };
+// Revalida la sesión del panel contra la base antes de atender la petición.
+module.exports=require('./_auth').withSession(module.exports);
