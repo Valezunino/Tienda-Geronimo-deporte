@@ -46,7 +46,7 @@ async function handler(req, res) {
     return res.status(403).json({ error: 'Tu rol no tiene permiso para ver los pedidos online.' });
   try {
     const sql = db();
-    await setup(sql);
+    await setupOnce(sql);
     if (req.method === 'GET') {
       const all = String(req.query?.all || '') === '1';
       const orders = all
@@ -77,3 +77,5 @@ async function handler(req, res) {
   }
 }
 module.exports = withSession(handler);
+// Preparar las tablas una sola vez por instancia.
+const setupOnce=require('../_once').once(setup);

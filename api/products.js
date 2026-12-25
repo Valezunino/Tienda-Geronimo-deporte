@@ -24,9 +24,12 @@ async function ensure(sql) {
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   try {
-    const sql = db(); await ensure(sql);
+    const sql = db(); await ensureOnce(sql);
     if (req.method === 'GET') {
       const includeDrafts=req.query?.includeDrafts==='1' && authorized(req) && allowed(req,'products.view');
+      // El catálogo público se guarda 30 s en la CDN de Vercel: la tienda carga más
+      // rápido y la base trabaja menos. El checkout vuelve a validar precio y stock.
+      if(!includeDrafts&&req.query?.includeDrafts!=='1')res.setHeader('Cache-Control','public, max-age=0, s-maxage=30, stale-while-revalidate=120');
       const rows = includeDrafts
         ? await sql`SELECT id, code, model_code, name, category, price, description, sizes, colors, stock, image, md5(image) AS primary_image_hash, tag, active FROM products WHERE deleted_at IS NULL ORDER BY updated_at DESC, id DESC`
         : await sql`SELECT id, code, model_code, name, category, price, description, sizes, colors, stock, image, md5(image) AS primary_image_hash, tag, active FROM products WHERE active=TRUE AND deleted_at IS NULL ORDER BY updated_at DESC, id DESC`;
@@ -186,3 +189,5 @@ module.exports = async function handler(req, res) {
 };
 // Revalida la sesión del panel contra la base antes de atender la petición.
 module.exports=require('./_auth').withSession(module.exports);
+// Preparar las tablas una sola vez por instancia.
+const ensureOnce=require('./_once').once(ensure);

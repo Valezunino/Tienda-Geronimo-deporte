@@ -46,12 +46,12 @@ export interface StoreProduct {
 export interface CartLine { id: number; qty: number; }
 export interface CartDisplay { variant: Variant; qty: number; total: number; product: StoreProduct; }
 
-const SOURCE = 'https://tienda-geronimo-deporte.vercel.app';
 function picture(input: string | null | undefined): string {
   if (!input) return '';
   const value = input.trim();
   if (/^https:\/\//i.test(value)) return value;
-  if (value.startsWith('/')) return SOURCE + value;
+  // Rutas propias (/api/product-image...) se cargan del mismo dominio de la tienda.
+  if (value.startsWith('/') && !value.startsWith('//')) return value;
   return '';
 }
 function moneyNum(value: number | string | null | undefined): number {
