@@ -1,3 +1,4 @@
+const {sendError}=require('../_errors');
 const {neon}=require('@neondatabase/serverless');
 const {identity,allowed}=require('../_auth');
 function database(){if(!process.env.DATABASE_URL)throw new Error('DATABASE_URL no está configurada');return neon(process.env.DATABASE_URL)}
@@ -19,7 +20,7 @@ module.exports=async function(req,res){
  try{
   const user=identity(req);
   if(!user)return res.status(401).json({error:'Iniciá sesión para gestionar promociones.'});
-  const sql=database();await setup(sql);
+  const sql=database();await setupOnce(sql);
   if(req.method==='GET'){
    if(!allowed(req,'promotions.view')&&!allowed(req,'promotions.manage'))return res.status(403).json({error:'Tu rol no tiene permiso para ver promociones.'});
    const promotions=await sql`SELECT id,product_name,category,offer_price,starts_at,ends_at,actor,updated_at FROM product_promotions ORDER BY updated_at DESC`;
@@ -46,7 +47,9 @@ module.exports=async function(req,res){
    return res.status(200).json({ok:true});
   }
   return res.status(405).json({error:'Método no permitido'});
- }catch(e){return res.status(400).json({error:e.message||'No se pudieron procesar las promociones.'})}
+ }catch(e){return sendError(res,e,'No se pudieron procesar las promociones. Intentá nuevamente.','promotions_error')}
 };
 // Revalida la sesión del panel contra la base antes de atender la petición.
 module.exports=require('../_auth').withSession(module.exports);
+// Preparar las tablas una sola vez por instancia.
+const setupOnce=require('../_once').once(setup);
