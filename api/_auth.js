@@ -3,6 +3,8 @@ function secret(){if(!process.env.ADMIN_SESSION_SECRET)throw new Error('Falta AD
 function sign(v){return crypto.createHmac('sha256',secret()).update(v).digest('base64url')}
 function issue(res,user={}){const data=Buffer.from(JSON.stringify({exp:Date.now()+8*3600000,...user})).toString('base64url');res.setHeader('Set-Cookie',`gd_admin=${data}.${sign(data)}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800`)}
 function clearCookie(res){res.setHeader('Set-Cookie','gd_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0')}
+// Correo de la cuenta propietaria. Se configura con ADMIN_EMAIL en Vercel.
+function ownerEmail(){return String(process.env.ADMIN_EMAIL||'geronimodeporte@gmail.com').trim().toLowerCase()}
 // Lee la cookie firmada, sin consultar la base.
 function cookieIdentity(req){try{const t=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('gd_admin='))?.slice(9);if(!t)return null;const[d,s]=t.split('.'),a=Buffer.from(s||''),b=Buffer.from(sign(d||''));if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return null;const u=JSON.parse(Buffer.from(d,'base64url').toString());return u.exp>Date.now()?u:null}catch{return null}}
 // Si la petición pasó por withSession, devuelve el usuario ya revalidado en la base.
@@ -16,7 +18,7 @@ async function verifySession(req,load){
   if(!req||req.__gdVerified)return identity(req);
   const u=cookieIdentity(req);
   let result=null;
-  if(u&&u.role==='owner'&&String(u.email||'').toLowerCase()===String(process.env.ADMIN_EMAIL||'geronimodeporte@gmail.com').toLowerCase())result=u;
+  if(u&&u.role==='owner'&&String(u.email||'').toLowerCase()===ownerEmail())result=u;
   else if(u&&u.email&&process.env.DATABASE_URL){
     try{
       const rows=load?await load(u.email):await defaultLoad(u.email);
@@ -37,4 +39,4 @@ async function defaultLoad(email){
   return sql`SELECT u.active,r.name AS role,r.permissions FROM admin_users u JOIN admin_roles r ON r.id=u.role_id WHERE lower(u.email)=lower(${String(email)}) LIMIT 1`;
 }
 function withSession(handler){return async function(req,res){await verifySession(req);return handler(req,res)}}
-module.exports={issue,clearCookie,authorized,allowed,identity,verifySession,withSession,cookieIdentity};
+module.exports={issue,clearCookie,authorized,allowed,identity,verifySession,withSession,cookieIdentity,ownerEmail};

@@ -1,3 +1,4 @@
+const { UserError, sendError } = require('./_errors');
 const { neon } = require('@neondatabase/serverless');
 const { authorized, allowed, identity } = require('./_auth');
 function db() { if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL no está configurada'); return neon(process.env.DATABASE_URL); }
@@ -113,7 +114,7 @@ module.exports = async function handler(req, res) {
       const variants=rawVariants.map((variant,index)=>{
         const size=String(variant.size||variant.sizes||'').trim().slice(0,30),stock=Number(variant.stock);
         const part=skuPart(size).slice(0,15);
-        if(!size||!part||!Number.isInteger(stock)||stock<0) throw new Error(`Revisá el talle ${index+1}: ingresá un talle y un stock entero mayor o igual a cero.`);
+        if(!size||!part||!Number.isInteger(stock)||stock<0) throw new UserError(`Revisá el talle ${index+1}: ingresá un talle y un stock entero mayor o igual a cero.`);
         const code=colorPart?`${codePrefix}-${colorPart}-${part}`:`${codePrefix}-${part}`;
         return {size,stock,code};
       });
@@ -147,10 +148,10 @@ module.exports = async function handler(req, res) {
     const clean = products.map((p, i) => {
       const name = String(p.name || '').trim(); const category = String(p.category || '').trim();
       const price = Number(p.price); const stock = Number(p.stock || 0);
-      if (!name || !category || !Number.isFinite(price) || price < 0 || !Number.isInteger(stock) || stock < 0) throw new Error(`Revisá la fila ${i + 2}: nombre, categoría, precio y stock son obligatorios y deben ser válidos.`);
+      if (!name || !category || !Number.isFinite(price) || price < 0 || !Number.isInteger(stock) || stock < 0) throw new UserError(`Revisá la fila ${i + 2}: nombre, categoría, precio y stock son obligatorios y deben ser válidos.`);
       return { code:String(p.code||'').trim().slice(0,64), name: name.slice(0,160), category: category.slice(0,80), price, description:String(p.description||'').slice(0,2000), sizes:String(p.sizes||'').slice(0,300), colors:String(p.colors||'').slice(0,300), stock, image:String(p.image||'').slice(0,1500), tag:String(p.tag||'').slice(0,80) };
     });
-    const codes=new Set(); for(const p of clean){const key=p.code.toLocaleLowerCase();if(key&&codes.has(key))throw new Error('Hay códigos de producto repetidos en el archivo.');if(key)codes.add(key)}
+    const codes=new Set(); for(const p of clean){const key=p.code.toLocaleLowerCase();if(key&&codes.has(key))throw new UserError('Hay códigos de producto repetidos en el archivo.');if(key)codes.add(key)}
     // Nunca borrar filas: las ventas, movimientos de stock y pedidos online
     // apuntan a products.id. Se actualiza lo que ya existe (por código, o por
     // nombre+categoría+talle+color si no tiene código), se agrega lo nuevo y lo
@@ -181,7 +182,7 @@ module.exports = async function handler(req, res) {
     const actor=identity(req)?.email||'usuario';
     await sql`INSERT INTO admin_audit(actor,action,detail) VALUES(${actor},'products.import',${`Importó ${clean.length} productos: ${updates.length} actualizados, ${inserts.length} nuevos, ${retired.length} dados de baja`})`;
     return res.status(200).json({ ok:true, count:clean.length, updated:updates.length, created:inserts.length, retired:retired.length });
-  } catch (e) { return res.status(400).json({ error:e.message || 'No se pudo procesar el catálogo.' }); }
+  } catch (e) { return sendError(res, e, 'No se pudo procesar el catálogo. Intentá nuevamente.', 'products_error'); }
 };
 // Revalida la sesión del panel contra la base antes de atender la petición.
 module.exports=require('./_auth').withSession(module.exports);

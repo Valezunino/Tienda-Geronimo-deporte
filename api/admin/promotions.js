@@ -1,3 +1,4 @@
+const {sendError}=require('../_errors');
 const {neon}=require('@neondatabase/serverless');
 const {identity,allowed}=require('../_auth');
 function database(){if(!process.env.DATABASE_URL)throw new Error('DATABASE_URL no está configurada');return neon(process.env.DATABASE_URL)}
@@ -46,7 +47,7 @@ module.exports=async function(req,res){
    return res.status(200).json({ok:true});
   }
   return res.status(405).json({error:'Método no permitido'});
- }catch(e){return res.status(400).json({error:e.message||'No se pudieron procesar las promociones.'})}
+ }catch(e){return sendError(res,e,'No se pudieron procesar las promociones. Intentá nuevamente.','promotions_error')}
 };
 // Revalida la sesión del panel contra la base antes de atender la petición.
 module.exports=require('../_auth').withSession(module.exports);

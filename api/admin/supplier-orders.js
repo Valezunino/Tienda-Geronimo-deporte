@@ -1,3 +1,4 @@
+const {UserError,sendError}=require('../_errors');
 const {neon}=require('@neondatabase/serverless');
 const {identity,allowed}=require('../_auth');
 function db(){if(!process.env.DATABASE_URL)throw new Error('DATABASE_URL no está configurada');return neon(process.env.DATABASE_URL)}
@@ -64,7 +65,7 @@ module.exports=async(req,res)=>{
     if(!Array.isArray(body.items)||body.items.length<1||body.items.length>2000)return res.status(400).json({error:'El Excel debe contener entre 1 y 2.000 renglones.'});
     const items=body.items.map((x,index)=>{
       const name=String(x.productName||x.name||'').trim().slice(0,180),code=String(x.productCode||x.code||'').trim().slice(0,80),quantity=Number(x.quantity),unitCost=Number(x.unitCost);
-      if(!name||!Number.isFinite(quantity)||quantity<=0||quantity>1000000||!Number.isFinite(unitCost)||unitCost<0||unitCost>1000000000)throw new Error('Revisá el renglón '+(index+2)+': producto, cantidad y costo unitario deben ser válidos.');
+      if(!name||!Number.isFinite(quantity)||quantity<=0||quantity>1000000||!Number.isFinite(unitCost)||unitCost<0||unitCost>1000000000)throw new UserError('Revisá el renglón '+(index+2)+': producto, cantidad y costo unitario deben ser válidos.');
       return {productCode:code,productName:name,quantity,unitCost,lineTotal:Math.round(quantity*unitCost*100)/100};
     });
     const total=Math.round(items.reduce((sum,x)=>sum+x.lineTotal,0)*100)/100;
@@ -84,7 +85,7 @@ module.exports=async(req,res)=>{
     )
     SELECT created.id FROM created CROSS JOIN (SELECT COUNT(*) FROM inserted_items) AS complete CROSS JOIN logged`;
     return res.status(201).json({ok:true,orderId:rows[0].id,itemCount:items.length,total});
-  }catch(error){return res.status(400).json({error:error.message||'No se pudo guardar el pedido del proveedor.'})}
+  }catch(error){return sendError(res,error,'No se pudo guardar el pedido del proveedor. Intentá nuevamente.','supplier_orders_error')}
 };
 // Revalida la sesión del panel contra la base antes de atender la petición.
 module.exports=require('../_auth').withSession(module.exports);
