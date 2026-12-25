@@ -81,3 +81,5 @@ module.exports=async function handler(req,res){
     return res.status(400).json({error:'Acción no reconocida.'});
   }catch(error){return res.status(400).json({error:error.message||'No se pudo completar la operación.'})}
 };
+// Revalida la sesión del panel contra la base antes de atender la petición.
+module.exports=require('../_auth').withSession(module.exports);

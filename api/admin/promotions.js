@@ -29,9 +29,9 @@ module.exports=async function(req,res){
    if(!allowed(req,'promotions.manage'))return res.status(403).json({error:'Tu rol no puede administrar promociones.'});
    const b=req.body||{},productName=String(b.productName||'').trim(),category=String(b.category||'').trim(),offerPrice=Number(b.offerPrice),startsAt=new Date(b.startsAt),endsAt=new Date(b.endsAt);
    if(!productName||!category||!Number.isFinite(offerPrice)||offerPrice<=0||Number.isNaN(startsAt.valueOf())||Number.isNaN(endsAt.valueOf())||startsAt>=endsAt)return res.status(400).json({error:'Completá producto, precio y un período válido.'});
-   const product=await sql`SELECT MAX(price) AS price FROM products WHERE LOWER(name)=LOWER(${productName}) AND LOWER(category)=LOWER(${category})`;
+   const product=await sql`SELECT MIN(price) AS price FROM products WHERE LOWER(name)=LOWER(${productName}) AND LOWER(category)=LOWER(${category}) AND deleted_at IS NULL AND price>0`;
    if(!product.length||Number(product[0].price)<=0)return res.status(404).json({error:'No encontramos el producto o no tiene un precio oficial válido.'});
-   if(offerPrice>=Number(product[0].price))return res.status(400).json({error:'El precio de oferta debe ser menor que el precio oficial ('+Number(product[0].price).toLocaleString('es-AR')+').' });
+   if(offerPrice>=Number(product[0].price))return res.status(400).json({error:'El precio de oferta debe ser menor que el precio oficial más bajo del producto ('+Number(product[0].price).toLocaleString('es-AR')+').' });
    const actor=user.email||'usuario';
    const saved=await sql`INSERT INTO product_promotions(product_name,category,offer_price,starts_at,ends_at,actor) VALUES(${productName},${category},${offerPrice},${startsAt.toISOString()},${endsAt.toISOString()},${actor}) ON CONFLICT (LOWER(product_name),LOWER(category)) DO UPDATE SET offer_price=EXCLUDED.offer_price,starts_at=EXCLUDED.starts_at,ends_at=EXCLUDED.ends_at,actor=EXCLUDED.actor,updated_at=NOW() RETURNING id,product_name,category,offer_price,starts_at,ends_at,actor,updated_at`;
    await sql`INSERT INTO admin_audit(actor,action,detail) VALUES(${actor},'promotion.save',${productName+' · '+category+' · $'+offerPrice})`;
@@ -48,3 +48,5 @@ module.exports=async function(req,res){
   return res.status(405).json({error:'Método no permitido'});
  }catch(e){return res.status(400).json({error:e.message||'No se pudieron procesar las promociones.'})}
 };
+// Revalida la sesión del panel contra la base antes de atender la petición.
+module.exports=require('../_auth').withSession(module.exports);

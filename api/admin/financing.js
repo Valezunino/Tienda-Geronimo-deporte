@@ -91,3 +91,5 @@ module.exports = async function financing(req,res) {
     return res.status(503).json({error:'No pudimos cargar la configuración. Intentá nuevamente.'});
   }
 };
+// Revalida la sesión del panel contra la base antes de atender la petición.
+module.exports=require('../_auth').withSession(module.exports);
