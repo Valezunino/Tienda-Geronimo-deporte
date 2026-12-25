@@ -57,10 +57,20 @@
       </div>
     </div>
     @if (mobileMenu()) {
-      <nav class="mobile-nav container" aria-label="Categorías para celular">
+      <div class="menu-shade" (click)="mobileMenu.set(false)" role="presentation"></div>
+      <nav class="menu-drawer" aria-label="Menú">
+        <div class="menu-drawer-top">
+          <span class="menu-drawer-brand">GERÓNIMO <small>DEPORTES</small></span>
+          <button type="button" class="menu-close" (click)="mobileMenu.set(false)" aria-label="Cerrar menú">×</button>
+        </div>
+        <span class="menu-section">Categorías</span>
         @for (cat of categories; track cat) {
-          <button type="button" (click)="selectCategory(cat)">{{cat}} <span>↗</span></button>
+          <button type="button" class="menu-link" [class.active]="filter()===cat" (click)="selectCategory(cat)">{{cat==='Todo'?'Ver todo':cat}}<span aria-hidden="true">›</span></button>
         }
+        <span class="menu-section">Ayuda</span>
+        <a class="menu-link menu-link-soft" href="https://wa.me/5492475481901" target="_blank" rel="noopener">WhatsApp<span aria-hidden="true">›</span></a>
+        <a class="menu-link menu-link-soft" href="https://www.instagram.com/geronimodeportes/" target="_blank" rel="noopener">Instagram<span aria-hidden="true">›</span></a>
+        <p class="menu-foot">Local en Rojas · Retiro gratis</p>
       </nav>
     }
   </header>
@@ -152,13 +162,15 @@
         } @else {
           <div class="products-grid">
             @for (product of filteredProducts().slice(0, visibleCount()); track product.key; let idx=$index) {
-              <article class="product-card">
+              <article class="product-card" [class.is-sold]="!product.available">
                 <div class="product-visual">
                   <button class="product-photo" type="button" (click)="openProduct(product)" [attr.aria-label]="'Ver detalles de '+product.name">
                     @if (cardSlide(product); as slide) {
-                      <img loading="lazy" [src]="slide.url" [alt]="product.name+(slide.color?' color '+slide.color:'')">
+                      <img loading="lazy" [src]="slide.url" [alt]="garmentTitle(product)+(slide.color?' color '+slide.color:'')">
+                      @if (hoverSlide(product); as second) { <img class="hover-photo" loading="lazy" [src]="second" alt="" aria-hidden="true"> }
                     } @else { <span class="image-placeholder">Imagen no disponible</span> }
                     @if (!product.available) { <span class="sold-label">AGOTADO</span> }
+                    @else if (lowStock(product)) { <span class="low-label">ÚLTIMAS UNIDADES</span> }
                   </button>
                   @if(cardSlides(product).length>1){
                     <div class="card-photo-controls">
@@ -171,8 +183,9 @@
                     {{hasFavorite(product.key)?'♥':'♡'}}
                   </button>
                 </div>
+                @if(product.colors.length<=1){ <div class="product-colors product-colors-empty" aria-hidden="true"></div> }
                 @if(product.colors.length>1){
-                  <div class="product-colors" role="group" [attr.aria-label]="'Colores disponibles para '+product.name">
+                  <div class="product-colors" role="group" [attr.aria-label]="'Colores disponibles para '+garmentTitle(product)">
                     @for(color of product.colors.slice(0,5);track color){
                       <button type="button" [class.active]="cardSlide(product)?.color===color" (click)="chooseCardColor(product,color)">{{color}}</button>
                     }
@@ -180,9 +193,8 @@
                   </div>
                 }
                 <div class="product-info">
-                  <div class="product-meta"><span>{{product.category}}</span><span class="product-meta-dot">●</span><span>{{product.available?'Disponible':'Sin stock'}}</span></div>
-                  <button type="button" class="product-name" (click)="openProduct(product)">{{product.name}}</button>
-                  <p class="product-description">{{product.description || 'Indumentaria para moverte con actitud.'}}</p>
+                  <div class="product-meta">@if(brandLabel(product)){<span class="product-brand">{{brandLabel(product)}}</span><span class="product-meta-dot">●</span>}<span>{{product.category}}</span></div>
+                  <button type="button" class="product-name" (click)="openProduct(product)" [title]="garmentTitle(product)">{{garmentTitle(product)}}</button>
                   <div class="product-price-information">
                     <strong class="catalog-price">{{currency(productPrice(product))}}</strong>
                   </div>
@@ -229,8 +241,8 @@
     <div class="product-dialog" role="dialog" aria-modal="true" [attr.aria-label]="'Detalles de '+product.name" (click)="$event.stopPropagation()">
       <button type="button" class="dialog-close" (click)="productOpen.set(null)" aria-label="Cerrar">×</button>
       <div class="detail-gallery">
-        <div class="detail-photo-stage">
-          @if (currentImage()) { <img [src]="currentImage()" [alt]="product.name+' '+selectedColor()"> }
+        <div class="detail-photo-stage" (mousemove)="zoomMove($event)" (mouseleave)="zoomLeave($event)">
+          @if (currentImage()) { <img [src]="currentImage()" [alt]="garmentTitle(product)+' '+selectedColor()"> }
           @if (productImages().length > 1) {
             <button type="button" class="detail-photo-prev" (click)="stepImage(-1)" aria-label="Foto anterior">‹</button>
             <button type="button" class="detail-photo-next" (click)="stepImage(1)" aria-label="Foto siguiente">›</button>
@@ -248,48 +260,12 @@
         }
       </div>
       <div class="detail-info">
-        <span class="eyebrow">GERÓNIMO DEPORTES / {{product.category | uppercase}}</span>
-        <h2>{{product.name}}</h2>
+        <span class="eyebrow">{{(brandLabel(product) || 'GERÓNIMO DEPORTES') | uppercase}} / {{product.category | uppercase}}</span>
+        <h2>{{garmentTitle(product)}}</h2>
+        @if (lowStock(product)) { <span class="detail-low-stock">Quedan pocas unidades</span> }
         <div class="detail-cash-price"><span>PRECIO DE CONTADO</span><strong>{{currency(selectedCashPrice())}}</strong></div>
 
-        <p class="detail-description">{{product.description || 'Prenda deportiva diseñada para acompañarte en cada movimiento.'}}</p>
-        <details class="credit-price-details detail-credit-options">
-          <summary><span>Precio con tarjeta de crédito</span><span class="credit-details-action">Ver 1 o 3 cuotas <b aria-hidden="true">⌄</b></span></summary>
-          <div class="credit-price-menu">
-            <div class="credit-price-option">
-        <span><b>1 pago</b><small>Mismo precio de contado</small></span>
-        <strong>{{currency(selectedCashPrice())}}</strong>
-      </div>
-      <div class="credit-price-option">
-        <span><b>3 cuotas</b><small>Con tarjeta de crédito</small></span>
-        @if(canShowThree()){
-          <strong>{{currency(threePayment(selectedCashPrice())!)}} <small>por cuota</small></strong>
-        } @else {
-          <span class="credit-not-active">Consultar por WhatsApp</span>
-        }
-      </div>
-      @if(threeFinancing().available){
-        <div class="credit-finance-disclosure">
-          <span>Precio total financiado {{currency(threeTotal(selectedCashPrice())!)}}</span><small>TEA {{threeFinancing().tea}}%</small><strong>COSTO FINANCIERO TOTAL (CFT) {{threeFinancing().cft}}%</strong>
-          @if(paymentEnabled()){
-            <button type="button" class="credit-finance-link" (click)="tryThreeCheckout()">ELEGIR CUOTAS Y COMPRAR ↗</button>
-          }
-        </div>
-      } @else {
-        <div class="credit-finance-disclosure">
-          @if(canShowThree()){
-            <span><strong>Precio total en 3 cuotas: {{currency(threeTotal(selectedCashPrice())!)}}</strong></span>
-          }
-          <small class="finance-brief-note">Las condiciones y el importe final se verifican antes de pagar en Payway.</small>
-          @if(paymentEnabled()){
-            <button type="button" class="credit-finance-link" (click)="tryThreeCheckout()">ELEGIR CUOTAS Y COMPRAR ↗</button>
-          } @else {
-            <a class="credit-finance-link" [href]="productThreeLink()" target="_blank" rel="noopener noreferrer">CONSULTAR FINANCIACIÓN ↗</a>
-          }
-        </div>
-      }
-          </div>
-        </details>
+        <p class="detail-description">Prenda {{brandLabel(product) ? 'de '+brandLabel(product)+' ' : ''}}pensada para entrenar y para el día a día. Retirá en el local de Rojas o coordinamos el envío.</p>
         @if (product.colors.length) {
           <div class="detail-choice-head"><strong>Elegí tu color</strong><span>{{selectedColor()}}</span></div>
           <div class="detail-color-row">
@@ -309,8 +285,41 @@
           }
         </div>
         <p class="availability" [class.unavailable]="!selectedVariant()?.stock">{{selectedVariant()?.stock ? '✓ Disponible en este talle' : 'Sin stock en este talle'}}</p>
-        <button type="button" class="detail-add" (click)="addSelected()" [disabled]="!selectedVariant()?.stock">AGREGAR AL CARRITO <span>↗</span></button>
-        <p class="detail-small">Tu pedido se confirma una vez que el pago sea aprobado.</p>
+        <div class="pay-picker" role="radiogroup" aria-label="Elegí cómo pagar">
+          <div class="detail-choice-head"><strong>Elegí cómo pagar</strong><span class="pay-secure">🔒 Pago seguro con Payway</span></div>
+          <button type="button" role="radio" class="pay-option" [class.selected]="detailInstallments()===1" [attr.aria-checked]="detailInstallments()===1" (click)="detailInstallments.set(1)">
+            <span class="pay-radio"></span>
+            <span class="pay-text"><b>1 pago</b><small>Débito, crédito o en el local · sin recargo</small></span>
+            <strong class="pay-amount">{{currency(selectedCashPrice())}}</strong>
+          </button>
+          <button type="button" role="radio" class="pay-option" [class.selected]="detailInstallments()===3" [attr.aria-checked]="detailInstallments()===3" [disabled]="!canShowThree()" (click)="detailInstallments.set(3)">
+            <span class="pay-radio"></span>
+            @if(canShowThree()){
+              <span class="pay-text"><b>3 cuotas de {{currency(threePayment(selectedCashPrice())!)}}</b><small>Con tarjeta de crédito · total {{currency(threeTotal(selectedCashPrice())!)}}</small></span>
+              <strong class="pay-amount pay-amount-muted">3x</strong>
+            } @else {
+              <span class="pay-text"><b>3 cuotas</b><small>Consultá disponibilidad por WhatsApp</small></span>
+            }
+          </button>
+          @if(detailInstallments()===3 && threeFinancing().available){
+            <p class="pay-legal">Precio total financiado {{currency(threeTotal(selectedCashPrice())!)}} · TEA {{threeFinancing().tea}}% · <strong>CFT {{threeFinancing().cft}}%</strong></p>
+          } @else if(detailInstallments()===3){
+            <p class="pay-legal">Las condiciones y el importe final se confirman en Payway antes de pagar.</p>
+          }
+        </div>
+        <div class="detail-actions">
+          @if(paymentEnabled()){
+            <button type="button" class="detail-buy" (click)="buyNow()" [disabled]="!selectedVariant()?.stock">COMPRAR AHORA{{detailInstallments()===3?' EN 3 CUOTAS':''}}</button>
+          } @else if(detailInstallments()===3){
+            <a class="detail-buy" [href]="productThreeLink()" target="_blank" rel="noopener noreferrer">CONSULTAR 3 CUOTAS POR WHATSAPP</a>
+          }
+          <button type="button" class="detail-add detail-add-secondary" (click)="addSelected()" [disabled]="!selectedVariant()?.stock">AGREGAR AL CARRITO</button>
+        </div>
+        <ul class="detail-perks">
+          <li><span>🏬</span>Retiro gratis en el local de Rojas</li>
+          <li><span>🚚</span>Envío a domicilio a coordinar</li>
+          <li><span>✓</span>Tu pedido se confirma cuando el pago es aprobado</li>
+        </ul>
       </div>
     </div>
   </div>

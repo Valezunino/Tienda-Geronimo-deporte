@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -75,6 +75,15 @@ export class App {
   // Pagos solo desde la dirección principal (vercel.app o el dominio de SITE_DOMAIN), nunca desde revisiones.
   isPublicDomain = location.hostname === 'tienda-geronimo-deporte.vercel.app';
   constructor() {
+    // Mientras haya una ventana abierta (ficha, carrito, pago o menú), la página
+    // de atrás queda quieta: al bajar con el mouse o el dedo solo se mueve la ventana.
+    effect(() => {
+      const locked = !!this.productOpen() || this.cartOpen() || this.checkoutOpen() || this.mobileMenu();
+      const width = window.innerWidth - document.documentElement.clientWidth;
+      document.documentElement.style.overflow = locked ? 'hidden' : '';
+      document.body.style.overflow = locked ? 'hidden' : '';
+      document.body.style.paddingRight = locked && width > 0 ? width + 'px' : '';
+    });
     this.http.get<{installments:number[],three:ThreeFinancing,quote?:ThreeQuote}>('/api/financing').subscribe({
       next:data=>{
         if(data?.three?.available===true &&
@@ -214,6 +223,8 @@ export class App {
   }
   readonly visibleCount = signal(12);
   readonly mobileMenu = signal(false);
+  // Forma de pago elegida en la ficha del producto (1 pago o 3 cuotas).
+  readonly detailInstallments = signal<1|3>(1);
   readonly cartOpen = signal(false);
   readonly checkoutOpen = signal(false);
   readonly checkoutStep = signal(1);
@@ -238,7 +249,9 @@ export class App {
         || (selected === 'Calzado' && /(calzado|zapatilla|botin|botín|tenis)/i.test(product.category + ' ' + product.name + ' ' + product.description))
         || (selected === 'Accesorios' && /(accesorios|mochila|bolso|gorra|media)/i.test(product.category + ' ' + product.name + ' ' + product.description));
       return matchingCategory && (!query || catalogText.includes(query));
-    });
+    })
+    // Los agotados van al final, manteniendo el orden del resto.
+    .sort((a, b) => Number(b.available) - Number(a.available));
   });
   readonly selectedVariant = computed<Variant | null>(() => {
     const product = this.productOpen();
@@ -283,7 +296,16 @@ export class App {
     this.selectedColor.set(preferredColor?.color || preferred?.color || product.colors[0] || '');
     this.selectedSize.set(preferredColor?.size || preferred?.size || '');
     this.imageIndex.set(0);
+    this.detailInstallments.set(1);
     this.mobileMenu.set(false);
+  }
+  // "Comprar ahora": agrega la prenda y va directo al pago con la forma elegida.
+  buyNow(): void {
+    if (this.detailInstallments() === 3) { this.tryThreeCheckout(); return; }
+    const variant = this.selectedVariant();
+    if (!variant || !this.store.add(variant)) return;
+    this.productOpen.set(null);
+    this.openCheckout();
   }
   changeColor(color: string): void {
     this.selectedColor.set(color);
@@ -461,6 +483,27 @@ export class App {
   }
   hasFavorite(key: string): boolean { return this.store.favorites().includes(key); }
   currency(value: number): string { return this.store.format(value); }
+  // Nombre visible de la prenda: la descripción corta ("Buzo con capucha") es lo
+  // que el cliente busca; la marca ("Via Venetto") va chica, arriba.
+  garmentTitle(product: StoreProduct): string { return (product.description || '').trim() || product.name; }
+  brandLabel(product: StoreProduct): string { return (product.description || '').trim() ? product.name : ''; }
+  totalStock(product: StoreProduct): number { return product.variants.reduce((sum, v) => sum + Math.max(0, v.stock), 0); }
+  lowStock(product: StoreProduct): boolean { const n = this.totalStock(product); return product.available && n > 0 && n <= 3; }
+  hoverSlide(product: StoreProduct): string {
+    // Solo otra foto del MISMO color (por ejemplo, la espalda); nunca otro color.
+    const slides = this.cardSlides(product), current = this.cardSlide(product);
+    if (!current) return '';
+    const same = slides.filter(x => x.color === current.color && x.url !== current.url);
+    return same[0]?.url || '';
+  }
+  // Zoom de la foto en la ficha: sigue al mouse.
+  zoomMove(event: MouseEvent): void {
+    const el = event.currentTarget as HTMLElement, r = el.getBoundingClientRect();
+    el.style.setProperty('--zx', ((event.clientX - r.left) / r.width * 100) + '%');
+    el.style.setProperty('--zy', ((event.clientY - r.top) / r.height * 100) + '%');
+    el.classList.add('zooming');
+  }
+  zoomLeave(event: MouseEvent): void { (event.currentTarget as HTMLElement).classList.remove('zooming'); }
   productPrice(product: StoreProduct): number {
     const cheapest = product.variants.filter(v => v.stock > 0).map(v => v.offer > 0 ? v.offer : v.price);
     return cheapest.length ? Math.min(...cheapest) : (product.offer > 0 ? product.offer : product.price);
