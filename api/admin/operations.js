@@ -38,7 +38,7 @@ module.exports=async function handler(req,res){
         const lowStock=await sql`SELECT id,code,name,category,sizes,colors,stock FROM products WHERE stock<=5 AND deleted_at IS NULL ORDER BY stock ASC,name LIMIT 200`;
         return res.status(200).json({summary:{...summaryRows[0],...unitsRows[0]},bestProducts,movements,movementSummary:movementSummary[0],lowStock,threshold:5,from:from||null,to:to||null});
       }
-      const products=await sql`SELECT id,code,name,category,price,stock,sizes,colors,image FROM products WHERE deleted_at IS NULL ORDER BY name`;
+      const products=await sql`SELECT id,code,model_code,name,description,category,price,stock,sizes,colors,image FROM products WHERE deleted_at IS NULL ORDER BY name,description,code`;
       if(section==='stock'){
         const movements=await sql`SELECT id,product_id,product_name,actor,movement,quantity,reason,created_at FROM inventory_movements ORDER BY created_at DESC LIMIT 200`;
         const lowStock=products.filter(p=>Number(p.stock)<=5);
