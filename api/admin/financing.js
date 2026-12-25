@@ -46,7 +46,7 @@ module.exports = async function financing(req,res) {
     return res.status(415).json({error:'La configuración debe enviarse como JSON.'});
   try {
     const sql=db();
-    await setup(sql);
+    await setupOnce(sql);
     if (req.method==='GET') {
       const rows=await sql`SELECT installments,surcharge_percent,enabled
         FROM store_financing_settings ORDER BY installments`;
@@ -93,3 +93,5 @@ module.exports = async function financing(req,res) {
 };
 // Revalida la sesión del panel contra la base antes de atender la petición.
 module.exports=require('../_auth').withSession(module.exports);
+// Preparar las tablas una sola vez por instancia.
+const setupOnce=require('../_once').once(setup);

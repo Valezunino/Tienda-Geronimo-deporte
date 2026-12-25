@@ -28,7 +28,7 @@ module.exports=async(req,res)=>{
   if(!actor)return res.status(401).json({error:'Iniciá sesión.'});
   if(!allowed(req,'purchases.view')&&!allowed(req,'purchases.manage'))return res.status(403).json({error:'Tu rol no tiene permiso para acceder a los pedidos a proveedores.'});
   try{
-    const sql=db();await setup(sql);
+    const sql=db();await setupOnce(sql);
     if(req.method==='GET'){
       const isOwner=actor.role==='owner';
       const rows=isOwner
@@ -89,3 +89,5 @@ module.exports=async(req,res)=>{
 };
 // Revalida la sesión del panel contra la base antes de atender la petición.
 module.exports=require('../_auth').withSession(module.exports);
+// Preparar las tablas una sola vez por instancia.
+const setupOnce=require('../_once').once(setup);

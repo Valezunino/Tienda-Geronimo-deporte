@@ -49,7 +49,7 @@ module.exports = async function login(req, res) {
   let sql = null;
   try {
     sql = neon(process.env.DATABASE_URL);
-    await setupAttempts(sql);
+    await setupAttemptsOnce(sql);
     if (await isBlocked(sql, email, ip))
       return res.status(429).json({ error: 'Demasiados intentos fallidos. Esperá 15 minutos y volvé a intentar.' });
   } catch (error) {
@@ -96,3 +96,5 @@ module.exports = async function login(req, res) {
     return res.status(401).json({ error: WRONG });
   }
 };
+// Preparar las tablas una sola vez por instancia.
+const setupAttemptsOnce=require('../_once').once(setupAttempts);

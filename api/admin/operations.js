@@ -19,7 +19,7 @@ module.exports=async function handler(req,res){
   if(!actor)return res.status(401).json({error:'Iniciá sesión.'});
   try{
     const sql=db();
-    await setup(sql);
+    await setupOnce(sql);
     if(req.method==='GET'){
       const section=String(req.query?.module||'');
       const permission=section==='stock'?'stock.view':section==='sales'?'sales.view':section==='reports'?'reports.view':null;
@@ -84,3 +84,5 @@ module.exports=async function handler(req,res){
 };
 // Revalida la sesión del panel contra la base antes de atender la petición.
 module.exports=require('../_auth').withSession(module.exports);
+// Preparar las tablas una sola vez por instancia.
+const setupOnce=require('../_once').once(setup);
